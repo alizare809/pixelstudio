@@ -1,0 +1,2851 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pixel Studio — ویرایشگر حرفه‌ای عکس</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&family=Lalezar&family=Sahel:wght@400;700&family=Shabnam&family=Samim&family=Estedad:wght@400;700&family=Yekan+Bakh&family=Gandom&family=Parastoo&family=Noto+Naskh+Arabic:wght@400;700&family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;600;700&family=Roboto:wght@400;700&family=Montserrat:wght@400;700&family=Playfair+Display:wght@400;700&family=Lora:wght@400;700&family=Bebas+Neue&family=Oswald:wght@400;700&family=Pacifico&family=Caveat:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-0:#08090f; --bg-1:#0e1018; --bg-2:#151823; --bg-3:#1c2030; --bg-4:#242940;
+  --border:#242a3f; --border-hi:#353d5c;
+  --accent:#7c8cff; --accent-2:#a78bfa; --accent-hi:#96a4ff; --accent-dim:#3d4a80;
+  --text:#eef1ff; --text-dim:#8892b0; --text-mute:#5a6488;
+  --danger:#ff5c72; --success:#2dd4a8; --warning:#fbbf24;
+  --radius:12px; --radius-lg:16px;
+  --shadow-sm:0 2px 8px rgba(0,0,0,.4);
+  --shadow:0 8px 24px -8px rgba(0,0,0,.7);
+  --shadow-lg:0 24px 60px -16px rgba(0,0,0,.85);
+  --font:'Vazirmatn', system-ui, sans-serif;
+  --font-mono:'JetBrains Mono', ui-monospace, monospace;
+  --transition:.18s cubic-bezier(.4,0,.2,1);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;font-family:var(--font)}
+html,body{height:100%;overflow:hidden}
+body{
+  background:var(--bg-0); color:var(--text); font-size:13px;
+  -webkit-font-smoothing:antialiased; user-select:none;
+  overscroll-behavior:none;
+}
+
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg-4);border-radius:4px}
+::-webkit-scrollbar-thumb:hover{background:var(--border-hi)}
+
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+
+.app{
+  display:grid;
+  grid-template-columns:56px 1fr 320px;
+  grid-template-rows:52px 1fr;
+  grid-template-areas: "toolbar topbar rightbar" "toolbar stage rightbar";
+  height:100vh; height:100dvh; width:100vw;
+}
+
+/* ============ نوار ابزار عمودی ============ */
+.toolbar{
+  grid-area:toolbar; background:var(--bg-1);
+  border-left:1px solid var(--border);
+  display:flex; flex-direction:column; align-items:center;
+  padding:10px 0; gap:4px; z-index:30;
+  overflow-y:auto; overflow-x:hidden;
+  scrollbar-width:none;
+}
+.toolbar::-webkit-scrollbar{display:none}
+.tool-btn{
+  width:40px;height:40px; border-radius:10px; border:none;
+  background:transparent; color:var(--text-dim); cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:15px; transition:var(--transition); position:relative;
+  flex-shrink:0;
+}
+.tool-btn:hover{background:var(--bg-3);color:var(--text)}
+.tool-btn.active{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  color:#fff; box-shadow:0 4px 14px -4px var(--accent);
+}
+.tool-divider{width:24px;height:1px;background:var(--border);margin:6px 0;flex-shrink:0}
+.tool-btn[data-tip]:hover::before{
+  content:attr(data-tip); position:absolute;
+  right:calc(100% + 10px); top:50%; transform:translateY(-50%);
+  background:var(--bg-4); color:var(--text); padding:5px 10px;
+  border-radius:6px; font-size:11px; white-space:nowrap; z-index:100;
+  border:1px solid var(--border-hi); box-shadow:var(--shadow-sm);
+  pointer-events:none;
+}
+.tool-btn.has-picker::after{
+  content:''; position:absolute; bottom:2px; left:50%;
+  transform:translateX(-50%); width:4px; height:4px;
+  border-radius:50%; background:currentColor; opacity:.6;
+}
+
+/* ============ نوار بالا ============ */
+.topbar{
+  grid-area:topbar; background:var(--bg-1);
+  border-bottom:1px solid var(--border);
+  display:flex; align-items:center; padding:0 14px; gap:8px; z-index:20;
+}
+.brand{
+  display:flex; align-items:center; gap:9px;
+  padding-left:14px; border-left:1px solid var(--border); height:32px;
+}
+.brand-logo{
+  width:28px;height:28px; border-radius:8px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; color:#fff; box-shadow:0 4px 12px -3px var(--accent);
+}
+.brand-name{font-weight:700;font-size:13.5px;letter-spacing:-.2px}
+
+.doc-title{
+  flex:1; display:flex; align-items:center; gap:8px;
+  padding:0 12px; font-size:12px; color:var(--text-dim); overflow:hidden;
+}
+.doc-title i{font-size:11px;color:var(--accent)}
+.doc-title .name{
+  color:var(--text); font-weight:500; white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; max-width:260px;
+}
+
+.top-actions{display:flex;align-items:center;gap:6px}
+.icon-btn{
+  width:32px;height:32px; border-radius:8px; border:1px solid transparent;
+  background:transparent; color:var(--text-dim); cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  font-size:12.5px; transition:var(--transition);
+}
+.icon-btn:hover{background:var(--bg-3);color:var(--text);border-color:var(--border)}
+.icon-btn:active{transform:scale(.94)}
+.icon-btn:disabled{opacity:.3;cursor:not-allowed}
+.icon-btn.primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  color:#fff; padding:0 14px; width:auto; gap:7px;
+  font-size:12px; font-weight:600; box-shadow:0 4px 14px -4px var(--accent);
+}
+.icon-btn.primary:hover{filter:brightness(1.1)}
+
+.zoom-indicator{
+  display:flex; align-items:center; gap:6px; padding:0 10px;
+  border-right:1px solid var(--border); border-left:1px solid var(--border);
+  height:24px; font-size:11px; color:var(--text-dim);
+  font-variant-numeric:tabular-nums;
+}
+.zoom-indicator i{font-size:10px;cursor:pointer;transition:var(--transition)}
+.zoom-indicator i:hover{color:var(--accent)}
+.zoom-indicator span{min-width:38px;text-align:center;color:var(--text);font-weight:500}
+
+/* ============ بوم ============ */
+.stage{
+  grid-area:stage; background:var(--bg-0); position:relative;
+  overflow:hidden; display:flex; align-items:center; justify-content:center;
+  padding:32px;
+  background-image:
+    radial-gradient(circle at 50% 40%, rgba(124,140,255,.04), transparent 60%),
+    linear-gradient(rgba(255,255,255,.012) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.012) 1px, transparent 1px);
+  background-size:100% 100%, 32px 32px, 32px 32px;
+}
+
+.canvas-shell{
+  position:relative; border-radius:4px; overflow:visible;
+  max-width:100%; max-height:100%;
+  transform-origin:center center;
+  transition:transform .2s cubic-bezier(.4,0,.2,1);
+  will-change:transform;
+}
+.canvas-wrap{
+  position:relative; border-radius:4px; overflow:hidden; line-height:0;
+  box-shadow:
+    0 0 0 1px var(--border-hi),
+    0 20px 50px -12px rgba(0,0,0,.9),
+    0 0 0 1px rgba(124,140,255,.1);
+  background:#000;
+  background-image:
+    linear-gradient(45deg, #1a1d28 25%, transparent 25%),
+    linear-gradient(-45deg, #1a1d28 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #1a1d28 75%),
+    linear-gradient(-45deg, transparent 75%, #1a1d28 75%);
+  background-size:16px 16px;
+  background-position:0 0, 0 8px, 8px -8px, -8px 0;
+}
+#canvas{display:block;border-radius:4px;touch-action:none}
+
+/* حالت خالی */
+.empty-state{
+  position:absolute; inset:0; display:flex;
+  align-items:center; justify-content:center;
+  z-index:5; pointer-events:none; padding:24px;
+  transition:opacity .2s;
+}
+.empty-card{
+  background:linear-gradient(160deg,var(--bg-2),var(--bg-1));
+  border:1px solid var(--border); border-radius:24px;
+  padding:48px 56px; text-align:center; max-width:460px;
+  pointer-events:all; cursor:pointer; transition:var(--transition);
+  box-shadow:var(--shadow-lg);
+}
+.empty-card:hover{
+  border-color:var(--accent-dim); transform:translateY(-4px);
+  box-shadow:0 30px 70px -20px rgba(124,140,255,.25);
+}
+.empty-icon{
+  width:68px;height:68px; margin:0 auto 20px; border-radius:20px;
+  background:linear-gradient(135deg,var(--accent-dim),rgba(167,139,250,.2));
+  display:flex; align-items:center; justify-content:center;
+  font-size:26px; color:var(--accent-hi);
+  border:1px solid rgba(124,140,255,.3);
+}
+.empty-card h2{font-size:16px;font-weight:600;margin-bottom:8px}
+.empty-card p{font-size:12.5px;color:var(--text-dim);line-height:1.7}
+.empty-hints{
+  display:flex; align-items:center; justify-content:center; gap:16px;
+  margin-top:22px; padding-top:18px; border-top:1px solid var(--border);
+  flex-wrap:wrap;
+}
+.empty-hints .hint{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-mute)}
+.empty-hints kbd{
+  background:var(--bg-4); border:1px solid var(--border-hi);
+  padding:2px 7px; border-radius:5px;
+  font-family:var(--font-mono); font-size:10px;
+}
+
+/* ============ پنل راست ============ */
+.rightbar{
+  grid-area:rightbar; background:var(--bg-1);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column; overflow:hidden; z-index:20;
+}
+.rb-tabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.rb-tab{
+  flex:1; padding:12px 8px; border:none; background:transparent;
+  color:var(--text-mute); font-family:var(--font); font-size:11.5px;
+  font-weight:500; cursor:pointer; display:flex; flex-direction:column;
+  align-items:center; gap:5px; transition:var(--transition);
+  border-bottom:2px solid transparent; margin-bottom:-1px;
+}
+.rb-tab i{font-size:13px}
+.rb-tab:hover{color:var(--text-dim)}
+.rb-tab.active{color:var(--accent-hi);border-bottom-color:var(--accent)}
+
+.rb-content{flex:1;overflow-y:auto;display:none;flex-direction:column}
+.rb-content.active{display:flex}
+
+.panel{border-bottom:1px solid var(--border);flex-shrink:0}
+.panel-head{
+  padding:12px 16px; display:flex; align-items:center; gap:10px;
+  font-size:12px; font-weight:600; color:var(--text);
+  cursor:pointer; transition:var(--transition);
+  background:transparent; border:none; width:100%; text-align:right;
+  font-family:var(--font);
+}
+.panel-head:hover{background:var(--bg-2)}
+.panel-head .ph-icon{
+  width:22px;height:22px; border-radius:6px; background:var(--bg-3);
+  display:flex; align-items:center; justify-content:center;
+  font-size:10px; color:var(--accent); flex-shrink:0;
+}
+.panel-head .ph-title{flex:1}
+.panel-head .chev{font-size:9px;color:var(--text-mute);transition:transform var(--transition)}
+.panel.open .panel-head .chev{transform:rotate(180deg)}
+.panel-body{
+  padding:0 16px 16px; display:none; flex-direction:column; gap:14px;
+}
+.panel.open .panel-body{display:flex;animation:fadeIn .2s ease}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* اسلایدر */
+.slider-row{display:flex;flex-direction:column;gap:7px}
+.slider-top{display:flex;justify-content:space-between;align-items:center;font-size:11px}
+.slider-top .lbl{display:flex;align-items:center;gap:6px;color:var(--text-dim);font-weight:500}
+.slider-top .lbl i{font-size:10px;color:var(--accent);width:12px}
+.slider-top .val{
+  font-variant-numeric:tabular-nums; background:var(--bg-3);
+  padding:2px 8px; border-radius:5px; font-size:10.5px;
+  color:var(--accent-hi); font-weight:600; min-width:44px;
+  text-align:center; border:1px solid var(--border);
+}
+input[type=range]{
+  -webkit-appearance:none; width:100%; height:4px;
+  border-radius:4px; background:var(--bg-4); outline:none; cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none; width:13px;height:13px; border-radius:50%;
+  background:#fff; border:2px solid var(--accent);
+  box-shadow:0 2px 6px rgba(0,0,0,.5); transition:.12s; cursor:grab;
+}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2)}
+input[type=range]::-moz-range-thumb{
+  width:11px;height:11px;border-radius:50%;background:#fff;
+  border:2px solid var(--accent);cursor:pointer;
+}
+
+/* دکمه‌ها */
+.btn{
+  border:1px solid var(--border); background:var(--bg-3); color:var(--text);
+  padding:8px 12px; border-radius:8px; font-size:11.5px; font-weight:500;
+  font-family:var(--font); cursor:pointer; display:inline-flex;
+  align-items:center; justify-content:center; gap:6px;
+  transition:var(--transition); white-space:nowrap;
+}
+.btn:hover{background:var(--bg-4);border-color:var(--border-hi)}
+.btn:active{transform:scale(.97)}
+.btn i{font-size:11px}
+.btn.primary{
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  border:none; color:#fff; box-shadow:0 4px 14px -4px var(--accent);
+}
+.btn.primary:hover{filter:brightness(1.1)}
+.btn.ghost{background:transparent}
+.btn.danger{background:rgba(255,92,114,.1);border-color:rgba(255,92,114,.3);color:var(--danger)}
+.btn.danger:hover{background:rgba(255,92,114,.2)}
+.btn.active{background:var(--accent-dim);border-color:var(--accent);color:var(--accent-hi)}
+.btn-row{display:flex;gap:6px}
+.btn-row .btn{flex:1}
+.btn-block{width:100%}
+
+/* پریست‌ها */
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.preset{
+  aspect-ratio:1; border-radius:8px; border:1px solid var(--border);
+  background:var(--bg-3); cursor:pointer; display:flex;
+  flex-direction:column; align-items:center; justify-content:center;
+  gap:4px; font-size:9.5px; color:var(--text-mute);
+  transition:var(--transition); padding:6px; font-weight:500;
+}
+.preset:hover{border-color:var(--border-hi);color:var(--text-dim)}
+.preset i{font-size:13px;color:var(--text-dim)}
+.preset.active{border-color:var(--accent);background:rgba(124,140,255,.12);color:var(--accent-hi)}
+.preset.active i{color:var(--accent-hi)}
+
+/* رنگ */
+.color-swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.swatch{
+  aspect-ratio:1; border-radius:6px; border:1.5px solid var(--border);
+  cursor:pointer; transition:var(--transition);
+}
+.swatch:hover{transform:scale(1.12);z-index:2}
+.swatch.active{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.color-input-wrap{display:flex;align-items:center;gap:8px;margin-top:6px}
+.color-input-wrap input[type=color]{
+  width:32px;height:28px; border:1px solid var(--border);
+  border-radius:6px; background:var(--bg-3); cursor:pointer; padding:2px;
+}
+.color-input-wrap input[type=text]{
+  flex:1; background:var(--bg-3); border:1px solid var(--border);
+  color:var(--text); padding:6px 9px; border-radius:6px;
+  font-size:11px; font-family:var(--font-mono); outline:none;
+  text-transform:uppercase;
+}
+
+/* فیلدها */
+.field{display:flex;flex-direction:column;gap:6px}
+.field-label{
+  font-size:10.5px; color:var(--text-dim); font-weight:500;
+  display:flex; align-items:center; gap:6px;
+}
+.field-label i{color:var(--accent);font-size:10px}
+.field-row{display:flex;gap:8px}
+.field-row > *{flex:1;min-width:0}
+select, input[type=text], input[type=number], textarea{
+  width:100%; background:var(--bg-3); border:1px solid var(--border);
+  color:var(--text); padding:7px 10px; border-radius:7px;
+  font-size:11.5px; font-family:var(--font); outline:none;
+  transition:var(--transition);
+}
+select:focus, input[type=text]:focus, input[type=number]:focus, textarea:focus{
+  border-color:var(--accent); box-shadow:0 0 0 3px rgba(124,140,255,.12);
+}
+textarea{min-height:70px;resize:vertical;line-height:1.5}
+
+/* لایه‌ها */
+.layers-list{display:flex;flex-direction:column;gap:4px;max-height:400px;overflow-y:auto}
+.layer-item{
+  display:flex; align-items:center; gap:8px; padding:7px 9px;
+  border-radius:7px; border:1px solid transparent; cursor:pointer;
+  transition:var(--transition); background:var(--bg-2);
+}
+.layer-item:hover{background:var(--bg-3);border-color:var(--border)}
+.layer-item.selected{background:rgba(124,140,255,.12);border-color:var(--accent)}
+.layer-icon{
+  width:22px;height:22px; border-radius:5px; background:var(--bg-4);
+  display:flex; align-items:center; justify-content:center;
+  font-size:10px; color:var(--accent-hi); flex-shrink:0;
+}
+.layer-name{
+  flex:1; font-size:11.5px; color:var(--text);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:500;
+}
+.layer-vis{
+  width:22px;height:22px; border:none; background:transparent;
+  color:var(--text-mute); cursor:pointer; border-radius:4px;
+  display:flex; align-items:center; justify-content:center; font-size:10px;
+}
+.layer-vis:hover{background:var(--bg-4);color:var(--text)}
+
+.layers-empty{
+  text-align:center; padding:24px 12px; color:var(--text-mute);
+  font-size:11px; line-height:1.7;
+}
+.layers-empty i{font-size:22px;margin-bottom:8px;display:block;opacity:.4}
+
+/* پنل تنظیمات شیء */
+.obj-props{display:flex;flex-direction:column;gap:12px}
+.prop-row{display:flex;align-items:center;gap:8px}
+.prop-label{
+  font-size:10.5px; color:var(--text-dim); width:44px; flex-shrink:0;
+  display:flex; align-items:center; gap:4px;
+}
+.prop-label i{font-size:9px;color:var(--accent)}
+.prop-input{
+  flex:1; background:var(--bg-3); border:1px solid var(--border);
+  color:var(--text); padding:5px 8px; border-radius:5px;
+  font-size:11px; outline:none; font-family:var(--font-mono); text-align:center;
+}
+
+/* نوار وضعیت */
+.statusbar{
+  position:absolute; bottom:12px; right:12px;
+  display:flex; align-items:center; gap:6px;
+  background:rgba(21,24,35,.9); backdrop-filter:blur(12px);
+  border:1px solid var(--border); border-radius:8px; padding:5px;
+  box-shadow:var(--shadow); z-index:15;
+}
+.statusbar .sb-btn{
+  width:28px;height:28px; border:none; background:transparent;
+  color:var(--text-dim); cursor:pointer; border-radius:5px;
+  display:flex; align-items:center; justify-content:center; font-size:11px;
+}
+.statusbar .sb-btn:hover{background:var(--bg-3);color:var(--text)}
+.statusbar .divider{width:1px;height:16px;background:var(--border)}
+.statusbar .level{
+  font-size:10.5px; color:var(--text); min-width:38px;
+  text-align:center; font-variant-numeric:tabular-nums; font-weight:600;
+}
+
+/* پنل متن شناور */
+.text-panel{
+  position:absolute; bottom:60px; right:12px; width:300px;
+  background:var(--bg-1); border:1px solid var(--border-hi);
+  border-radius:var(--radius-lg); padding:14px;
+  box-shadow:var(--shadow-lg); display:none;
+  flex-direction:column; gap:12px; z-index:40;
+}
+.text-panel.show{display:flex;animation:slideUp .2s cubic-bezier(.4,0,.2,1)}
+@keyframes slideUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.text-panel-header{
+  display:flex; align-items:center; justify-content:space-between;
+  padding-bottom:10px; border-bottom:1px solid var(--border);
+}
+.text-panel-header h3{font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px}
+.text-panel-header h3 i{color:var(--accent)}
+.text-panel-header .close-x{
+  width:22px;height:22px; border:none; background:transparent;
+  color:var(--text-mute); cursor:pointer; border-radius:5px; font-size:12px;
+}
+.text-panel-header .close-x:hover{background:var(--bg-3);color:var(--text)}
+
+/* برش */
+.crop-overlay{
+  position:absolute; inset:0; background:rgba(6,7,12,.92);
+  backdrop-filter:blur(8px); z-index:50; display:none;
+  align-items:center; justify-content:center; flex-direction:column;
+  gap:16px; padding:24px;
+}
+.crop-overlay.active{display:flex}
+.crop-topbar{
+  display:flex; align-items:center; gap:12px; background:var(--bg-1);
+  padding:8px 16px; border-radius:10px; border:1px solid var(--border);
+  font-size:11.5px; color:var(--text-dim);
+}
+.crop-topbar i{color:var(--accent)}
+.crop-container{position:relative;max-width:90%;max-height:70vh;line-height:0}
+.crop-container canvas{display:block;max-width:100%;max-height:70vh;border-radius:4px}
+.crop-box{
+  position:absolute; border:1.5px solid var(--accent);
+  box-shadow:0 0 0 9999px rgba(0,0,0,.6); cursor:move;
+  touch-action:none;
+}
+.crop-handle{
+  position:absolute; width:12px;height:12px; background:#fff;
+  border:2px solid var(--accent); border-radius:3px;
+}
+.crop-handle.tl{top:-7px;left:-7px;cursor:nwse-resize}
+.crop-handle.tr{top:-7px;right:-7px;cursor:nesw-resize}
+.crop-handle.bl{bottom:-7px;left:-7px;cursor:nesw-resize}
+.crop-handle.br{bottom:-7px;right:-7px;cursor:nwse-resize}
+.crop-actions{
+  display:flex; gap:8px; background:var(--bg-1);
+  padding:8px; border-radius:10px; border:1px solid var(--border);
+}
+
+/* لودینگ */
+.loading{
+  position:absolute; inset:0; background:rgba(8,9,15,.85);
+  backdrop-filter:blur(6px); display:none;
+  align-items:center; justify-content:center; z-index:100;
+  flex-direction:column; gap:16px;
+}
+.loading.active{display:flex}
+.spinner{
+  width:36px;height:36px; border:2.5px solid var(--border);
+  border-top-color:var(--accent); border-radius:50%;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:11.5px;color:var(--text-dim)}
+
+/* توست */
+.toast{
+  position:fixed; bottom:24px; left:50%;
+  transform:translate(-50%, 100px);
+  background:var(--bg-2); border:1px solid var(--border-hi);
+  color:var(--text); padding:10px 18px; border-radius:10px;
+  font-size:12px; box-shadow:var(--shadow-lg); opacity:0;
+  transition:.28s cubic-bezier(.4,0,.2,1); z-index:200;
+  display:flex; align-items:center; gap:9px;
+  pointer-events:none; font-weight:500;
+  max-width:calc(100vw - 32px);
+}
+.toast.show{opacity:1;transform:translate(-50%, 0)}
+.toast i{font-size:13px}
+.toast.success i{color:var(--success)}
+.toast.error i{color:var(--danger)}
+.toast.info i{color:var(--accent)}
+
+/* ============ Shapes Picker ============ */
+.shape-picker{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:6px;
+}
+.shape-option{
+  aspect-ratio:1;
+  border-radius:8px;
+  border:1.5px solid var(--border);
+  background:var(--bg-3);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:14px;
+  color:var(--text-dim);
+  transition:var(--transition);
+  position:relative;
+  padding:0;
+}
+.shape-option:hover{
+  border-color:var(--border-hi);
+  color:var(--text);
+  transform:translateY(-1px);
+}
+.shape-option.active{
+  border-color:var(--accent);
+  background:rgba(124,140,255,.15);
+  color:var(--accent-hi);
+  box-shadow:0 0 0 2px rgba(124,140,255,.2);
+}
+
+/* ============ Shape-specific controls ============ */
+.shape-params{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  padding:10px;
+  background:var(--bg-2);
+  border-radius:8px;
+  border:1px solid var(--border);
+  margin-top:4px;
+}
+.shape-params.hidden{display:none}
+.shape-params-title{
+  font-size:10px;
+  color:var(--text-mute);
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:.5px;
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.shape-params-title i{color:var(--accent);font-size:9px}
+
+/* موبایل */
+.mobile-menu-btn{display:none}
+@media(max-width:1024px){
+  .app{grid-template-columns:52px 1fr 280px}
+}
+@media(max-width:768px){
+  .app{grid-template-columns:52px 1fr}
+  .rightbar{
+    position:fixed; left:0; top:0; bottom:0; width:min(300px, 85vw);
+    transform:translateX(-100%); transition:transform .25s;
+    box-shadow:0 0 40px rgba(0,0,0,.5);
+  }
+  .rightbar.open{transform:translateX(0)}
+  .mobile-menu-btn{display:flex}
+  .rightbar-backdrop{
+    position:fixed; inset:0; background:rgba(0,0,0,.5);
+    z-index:19; display:none;
+  }
+  .rightbar-backdrop.show{display:block}
+  .topbar{padding:0 10px;gap:4px}
+  .doc-title{padding:0 6px}
+  .doc-title .name{max-width:120px}
+  .brand-name{display:none}
+  .brand{padding-left:8px}
+  .zoom-indicator{padding:0 6px}
+  .empty-card{padding:32px 24px}
+}
+
+#canvas.tool-select{cursor:default}
+#canvas.tool-brush{cursor:crosshair}
+#canvas.tool-shape,#canvas.tool-line{cursor:crosshair}
+#canvas.tool-text{cursor:text}
+#canvas.tool-eraser{cursor:not-allowed}
+#canvas.is-dragging{cursor:grabbing!important}
+
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <div class="toolbar" role="toolbar" aria-label="ابزارها">
+    <button class="tool-btn active" data-tool="select" data-tip="انتخاب (V)" aria-label="ابزار انتخاب"><i class="fas fa-arrow-pointer"></i></button>
+    <div class="tool-divider"></div>
+    <button class="tool-btn" data-tool="brush" data-tip="قلمو (B)" aria-label="قلمو"><i class="fas fa-paintbrush"></i></button>
+    <button class="tool-btn" data-tool="eraser" data-tip="پاک‌کن (E)" aria-label="پاک‌کن"><i class="fas fa-eraser"></i></button>
+    <div class="tool-divider"></div>
+    <button class="tool-btn has-picker" data-tool="shape" data-tip="اشکال (R)" aria-label="ابزار اشکال" id="shapeToolBtn">
+      <i class="fas fa-shapes" id="shapeToolIcon"></i>
+    </button>
+    <button class="tool-btn" data-tool="line" data-tip="خط (L)" aria-label="خط"><i class="fas fa-minus"></i></button>
+    <div class="tool-divider"></div>
+    <button class="tool-btn" data-tool="text" data-tip="متن (T)" aria-label="متن"><i class="fas fa-font"></i></button>
+  </div>
+
+  <div class="topbar">
+    <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="باز کردن پنل تنظیمات">
+      <i class="fas fa-sliders"></i>
+    </button>
+    <div class="brand">
+      <div class="brand-logo"><i class="fas fa-wand-magic-sparkles"></i></div>
+      <div class="brand-name">Pixel Studio</div>
+    </div>
+
+    <div class="doc-title">
+      <i class="fas fa-image" aria-hidden="true"></i>
+      <span class="name" id="fileName">بدون عنوان</span>
+    </div>
+
+    <div class="zoom-indicator">
+      <i class="fas fa-magnifying-glass-minus" id="zoomOut" title="کوچک‌نمایی" style="cursor:pointer"></i>
+      <span id="zoomLevel" aria-live="polite">100%</span>
+      <i class="fas fa-magnifying-glass-plus" id="zoomIn" title="بزرگ‌نمایی" style="cursor:pointer"></i>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="undoBtn" title="واگرد (Ctrl+Z)" aria-label="واگرد" disabled><i class="fas fa-rotate-right"></i></button>
+      <button class="icon-btn" id="redoBtn" title="ازنو (Ctrl+Y)" aria-label="ازنو" disabled><i class="fas fa-rotate-left"></i></button>
+      <button class="icon-btn" id="uploadBtn" title="بارگذاری (Ctrl+O)" aria-label="بارگذاری تصویر"><i class="fas fa-folder-open"></i></button>
+      <button class="icon-btn" id="clearBtn" title="پاک‌کردن" aria-label="پاک کردن همه"><i class="fas fa-trash-can"></i></button>
+      <button class="icon-btn primary" id="downloadBtn" aria-label="دانلود تصویر"><i class="fas fa-download"></i> دانلود</button>
+    </div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="canvas-shell" id="canvasShell">
+      <div class="canvas-wrap" id="canvasWrap">
+        <canvas id="canvas" width="900" height="600" aria-label="بوم ویرایش تصویر"></canvas>
+      </div>
+    </div>
+
+    <div class="empty-state" id="emptyState">
+      <div class="empty-card" id="emptyCard" role="button" tabindex="0" aria-label="بارگذاری تصویر">
+        <div class="empty-icon"><i class="fas fa-cloud-arrow-up"></i></div>
+        <h2>شروع کنید</h2>
+        <p>تصویر خود را بکشید و رها کنید یا برای انتخاب کلیک کنید</p>
+        <div class="empty-hints">
+          <div class="hint"><kbd>Ctrl</kbd><kbd>V</kbd> پیست</div>
+          <div class="hint"><kbd>Ctrl</kbd><kbd>O</kbd> بازکردن</div>
+          <div class="hint">PNG · JPG · WEBP</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="statusbar">
+      <button class="sb-btn" id="zoomFit" title="تناسب صفحه" aria-label="تناسب با صفحه"><i class="fas fa-expand"></i></button>
+      <button class="sb-btn" id="zoomReset" title="اندازه اصلی" aria-label="اندازه اصلی"><i class="fas fa-compress"></i></button>
+      <div class="divider"></div>
+      <span class="level" id="dimensionDisplay" aria-live="polite">—</span>
+    </div>
+
+    <div class="text-panel" id="textPanel" role="dialog" aria-label="افزودن متن">
+      <div class="text-panel-header">
+        <h3><i class="fas fa-font"></i> افزودن متن</h3>
+        <button class="close-x" id="textClose" aria-label="بستن"><i class="fas fa-xmark"></i></button>
+      </div>
+      <div class="field">
+        <div class="field-label"><i class="fas fa-pen"></i> محتوا</div>
+        <textarea id="textContent" placeholder="متن خود را بنویسید..." aria-label="محتوای متن"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <div class="field-label"><i class="fas fa-text-height"></i> سایز</div>
+          <input type="number" id="textSize" value="32" min="8" max="300" aria-label="اندازه متن">
+        </div>
+        <div class="field">
+          <div class="field-label"><i class="fas fa-weight-hanging"></i> وزن</div>
+          <select id="textWeight" aria-label="وزن متن">
+            <option value="300">نازک</option>
+            <option value="400" selected>معمولی</option>
+            <option value="600">نیمه‌ضخیم</option>
+            <option value="700">ضخیم</option>
+            <option value="800">فوق‌ضخیم</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-label"><i class="fas fa-font"></i> فونت</div>
+        <select id="textFont" aria-label="فونت متن">
+          <optgroup label="فونت‌های فارسی">
+            <option value="Vazirmatn" selected>وزیرمتن (Vazirmatn)</option>
+            <option value="Lalezar">لاله‌زار (Lalezar)</option>
+            <option value="Sahel">ساحل (Sahel)</option>
+            <option value="Shabnam">شبنم (Shabnam)</option>
+            <option value="Samim">صمیم (Samim)</option>
+            <option value="Estedad">استعداد (Estedad)</option>
+            <option value="Yekan Bakh">یکان بخ</option>
+            <option value="Gandom">گندم (Gandom)</option>
+            <option value="Parastoo">پرستو (Parastoo)</option>
+            <option value="Noto Naskh Arabic">نسخ عربی</option>
+          </optgroup>
+          <optgroup label="English Fonts">
+            <option value="Inter">Inter</option>
+            <option value="Poppins">Poppins</option>
+            <option value="Roboto">Roboto</option>
+            <option value="Montserrat">Montserrat</option>
+            <option value="Playfair Display">Playfair Display</option>
+            <option value="Lora">Lora</option>
+            <option value="Bebas Neue">Bebas Neue</option>
+            <option value="Oswald">Oswald</option>
+            <option value="Pacifico">Pacifico</option>
+            <option value="Caveat">Caveat</option>
+          </optgroup>
+        </select>
+      </div>
+      <div class="btn-row">
+        <button class="btn ghost" id="textCancel">انصراف</button>
+        <button class="btn primary" id="textApply"><i class="fas fa-check"></i> افزودن</button>
+      </div>
+    </div>
+
+    <div class="loading" id="loading" aria-live="polite">
+      <div class="spinner"></div>
+      <span class="loading-text">در حال پردازش...</span>
+    </div>
+  </div>
+
+  <div class="rightbar-backdrop" id="rightbarBackdrop"></div>
+
+  <div class="rightbar" id="rightbar">
+    <div class="rb-tabs" role="tablist">
+      <button class="rb-tab active" data-tab="adjust" role="tab" aria-selected="true"><i class="fas fa-sliders"></i>تنظیمات</button>
+      <button class="rb-tab" data-tab="layers" role="tab" aria-selected="false"><i class="fas fa-layer-group"></i>لایه‌ها</button>
+      <button class="rb-tab" data-tab="props" role="tab" aria-selected="false"><i class="fas fa-cog"></i>خصوصیات</button>
+    </div>
+
+    <div class="rb-content active" id="tab-adjust" role="tabpanel">
+      <div class="panel open" data-panel>
+        <button class="panel-head" aria-expanded="true">
+          <div class="ph-icon"><i class="fas fa-wand-sparkles"></i></div>
+          <span class="ph-title">فیلترهای آماده</span>
+          <i class="fas fa-chevron-down chev"></i>
+        </button>
+        <div class="panel-body">
+          <div class="presets" id="presets">
+            <button class="preset active" data-preset="original"><i class="fas fa-circle"></i>اصلی</button>
+            <button class="preset" data-preset="vivid"><i class="fas fa-sun"></i>وایبرنت</button>
+            <button class="preset" data-preset="bw"><i class="fas fa-circle-half-stroke"></i>سیاه‌سفید</button>
+            <button class="preset" data-preset="warm"><i class="fas fa-fire"></i>گرم</button>
+            <button class="preset" data-preset="cool"><i class="fas fa-snowflake"></i>سرد</button>
+            <button class="preset" data-preset="vintage"><i class="fas fa-camera-retro"></i>وینتیج</button>
+            <button class="preset" data-preset="dramatic"><i class="fas fa-bolt"></i>دراماتیک</button>
+            <button class="preset" data-preset="fade"><i class="fas fa-cloud"></i>محو</button>
+            <button class="preset" data-preset="sepia"><i class="fas fa-leaf"></i>سپیا</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel>
+        <button class="panel-head" aria-expanded="false">
+          <div class="ph-icon"><i class="fas fa-sun"></i></div>
+          <span class="ph-title">نور و رنگ</span>
+          <i class="fas fa-chevron-down chev"></i>
+        </button>
+        <div class="panel-body">
+          <div class="slider-row">
+            <div class="slider-top"><span class="lbl"><i class="fas fa-sun"></i>روشنایی</span><span class="val" id="v-brightness">100</span></div>
+            <input type="range" id="brightness" min="0" max="200" value="100" aria-label="روشنایی">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span class="lbl"><i class="fas fa-circle-half-stroke"></i>کنتراست</span><span class="val" id="v-contrast">100</span></div>
+            <input type="range" id="contrast" min="0" max="200" value="100" aria-label="کنتراست">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span class="lbl"><i class="fas fa-tint"></i>اشباع</span><span class="val" id="v-saturate">100</span></div>
+            <input type="range" id="saturate" min="0" max="300" value="100" aria-label="اشباع رنگ">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span class="lbl"><i class="fas fa-eye-dropper"></i>شدت رنگ</span><span class="val" id="v-hue">0</span></div>
+            <input type="range" id="hue" min="-180" max="180" value="0" aria-label="چرخش رنگ">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel>
+        <button class="panel-head" aria-expanded="false">
+          <div class="ph-icon"><i class="fas fa-magic"></i></div>
+          <span class="ph-title">جلوه‌ها</span>
+          <i class="fas fa-chevron-down chev"></i>
+        </button>
+        <div class="panel-body">
+          <div class="slider-row">
+            <div class="slider-top"><span class="lbl"><i class="fas fa-water"></i>بلور</span><span class="val" id="v-blur">0</span></div>
+            <input type="range" id="blur" min="0" max="20" value="0" step="0.5" aria-label="بلور">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span class="lbl"><i class="fas fa-circle-half-stroke"></i>خاکستری</span><span class="val" id="v-grayscale">0</span></div>
+            <input type="range" id="grayscale" min="0" max="100" value="0" aria-label="خاکستری">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span class="lbl"><i class="fas fa-leaf"></i>سپیا</span><span class="val" id="v-sepia">0</span></div>
+            <input type="range" id="sepia" min="0" max="100" value="0" aria-label="سپیا">
+          </div>
+          <div class="slider-row">
+            <div class="slider-top"><span class="lbl"><i class="fas fa-rotate"></i>معکوس</span><span class="val" id="v-invert">0</span></div>
+            <input type="range" id="invert" min="0" max="100" value="0" aria-label="معکوس">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel" data-panel>
+        <button class="panel-head" aria-expanded="false">
+          <div class="ph-icon"><i class="fas fa-crop"></i></div>
+          <span class="ph-title">چرخش و برش</span>
+          <i class="fas fa-chevron-down chev"></i>
+        </button>
+        <div class="panel-body">
+          <div class="btn-row">
+            <button class="btn" id="rotateL"><i class="fas fa-rotate-left"></i> چپ</button>
+            <button class="btn" id="rotateR"><i class="fas fa-rotate-right"></i> راست</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="flipH"><i class="fas fa-arrows-left-right"></i> آینه افقی</button>
+            <button class="btn" id="flipV"><i class="fas fa-arrows-up-down"></i> آینه عمودی</button>
+          </div>
+          <button class="btn primary btn-block" id="cropBtn"><i class="fas fa-crop"></i> برش تصویر</button>
+        </div>
+      </div>
+
+      <div class="panel" data-panel>
+        <button class="panel-head" aria-expanded="false">
+          <div class="ph-icon"><i class="fas fa-download"></i></div>
+          <span class="ph-title">خروجی</span>
+          <i class="fas fa-chevron-down chev"></i>
+        </button>
+        <div class="panel-body">
+          <div class="slider-row">
+            <div class="slider-top"><span class="lbl"><i class="fas fa-compress"></i>کیفیت</span><span class="val" id="v-quality">92</span></div>
+            <input type="range" id="quality" min="10" max="100" value="92" aria-label="کیفیت خروجی">
+          </div>
+          <div class="field">
+            <div class="field-label"><i class="fas fa-file-export"></i> فرمت</div>
+            <select id="exportFormat" aria-label="فرمت خروجی">
+              <option value="png">PNG (بدون افت)</option>
+              <option value="jpeg">JPG (فشرده)</option>
+              <option value="webp">WebP</option>
+            </select>
+          </div>
+          <button class="btn primary btn-block" id="downloadBtn2"><i class="fas fa-download"></i> دانلود</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="rb-content" id="tab-layers" role="tabpanel">
+      <div class="panel open" data-panel>
+        <button class="panel-head" aria-expanded="true">
+          <div class="ph-icon"><i class="fas fa-layer-group"></i></div>
+          <span class="ph-title">لایه‌ها</span>
+          <i class="fas fa-chevron-down chev"></i>
+        </button>
+        <div class="panel-body">
+          <div class="layers-list" id="layersList">
+            <div class="layers-empty">
+              <i class="fas fa-layer-group"></i>
+              هنوز لایه‌ای وجود ندارد<br>
+              از ابزارها برای افزودن استفاده کنید
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn" id="layerUp" title="بالا" aria-label="انتقال لایه به بالا"><i class="fas fa-arrow-up"></i></button>
+            <button class="btn" id="layerDown" title="پایین" aria-label="انتقال لایه به پایین"><i class="fas fa-arrow-down"></i></button>
+            <button class="btn" id="layerDup" title="کپی" aria-label="کپی لایه"><i class="fas fa-clone"></i></button>
+            <button class="btn danger" id="layerDel" title="حذف" aria-label="حذف لایه"><i class="fas fa-trash"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rb-content" id="tab-props" role="tabpanel">
+      <!-- Shape Picker Panel -->
+      <div class="panel open" data-panel id="shapePickerPanel">
+        <button class="panel-head" aria-expanded="true">
+          <div class="ph-icon"><i class="fas fa-shapes"></i></div>
+          <span class="ph-title">انتخاب شکل</span>
+          <i class="fas fa-chevron-down chev"></i>
+        </button>
+        <div class="panel-body">
+          <div class="shape-picker" id="shapePicker">
+            <button class="shape-option active" data-shape="rect" title="مستطیل"><i class="fas fa-square"></i></button>
+            <button class="shape-option" data-shape="roundRect" title="مستطیل گرد"><i class="fas fa-square" style="border-radius:4px"></i></button>
+            <button class="shape-option" data-shape="circle" title="دایره"><i class="fas fa-circle"></i></button>
+            <button class="shape-option" data-shape="ellipse" title="بیضی"><i class="fas fa-circle-notch" style="transform:scaleX(1.4)"></i></button>
+            <button class="shape-option" data-shape="triangle" title="مثلث"><i class="fas fa-play" style="transform:rotate(-90deg)"></i></button>
+            <button class="shape-option" data-shape="polygon" title="چندضلعی"><i class="fas fa-draw-polygon"></i></button>
+            <button class="shape-option" data-shape="star" title="ستاره"><i class="fas fa-star"></i></button>
+            <button class="shape-option" data-shape="diamond" title="لوزی"><i class="fas fa-diamond"></i></button>
+            <button class="shape-option" data-shape="arrow" title="فلش"><i class="fas fa-arrow-right"></i></button>
+            <button class="shape-option" data-shape="heart" title="قلب"><i class="fas fa-heart"></i></button>
+            <button class="shape-option" data-shape="trapezoid" title="ذوزنقه"><i class="fas fa-caret-up"></i></button>
+            <button class="shape-option" data-shape="parallelogram" title="متوازی‌الاضلاع"><i class="fas fa-parallelogram"></i></button>
+          </div>
+
+          <div class="shape-params hidden" id="shapeParams">
+            <div class="shape-params-title"><i class="fas fa-sliders-h"></i> تنظیمات شکل</div>
+
+            <div class="slider-row" id="polygonSidesRow" style="display:none">
+              <div class="slider-top"><span class="lbl"><i class="fas fa-draw-polygon"></i>تعداد اضلاع</span><span class="val" id="v-polygonSides">5</span></div>
+              <input type="range" id="polygonSides" min="3" max="12" value="5" aria-label="تعداد اضلاع چندضلعی">
+            </div>
+
+            <div class="slider-row" id="starPointsRow" style="display:none">
+              <div class="slider-top"><span class="lbl"><i class="fas fa-star"></i>تعداد پر</span><span class="val" id="v-starPoints">5</span></div>
+              <input type="range" id="starPoints" min="4" max="12" value="5" aria-label="تعداد پر ستاره">
+            </div>
+
+            <div class="slider-row" id="starInnerRow" style="display:none">
+              <div class="slider-top"><span class="lbl"><i class="fas fa-circle"></i>نسبت داخلی</span><span class="val" id="v-starInner">45</span></div>
+              <input type="range" id="starInner" min="20" max="80" value="45" aria-label="نسبت داخلی ستاره">
+            </div>
+
+            <div class="slider-row" id="cornerRadiusRow" style="display:none">
+              <div class="slider-top"><span class="lbl"><i class="fas fa-square"></i>گردی گوشه</span><span class="val" id="v-cornerRadius">10</span></div>
+              <input type="range" id="cornerRadius" min="0" max="60" value="10" aria-label="گردی گوشه">
+            </div>
+
+            <div class="slider-row" id="arrowHeadRow" style="display:none">
+              <div class="slider-top"><span class="lbl"><i class="fas fa-arrow-right"></i>اندازه سر</span><span class="val" id="v-arrowHead">30</span></div>
+              <input type="range" id="arrowHead" min="15" max="60" value="30" aria-label="اندازه سر فلش">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Color Panel -->
+      <div class="panel open" data-panel>
+        <button class="panel-head" aria-expanded="true">
+          <div class="ph-icon"><i class="fas fa-palette"></i></div>
+          <span class="ph-title">رنگ</span>
+          <i class="fas fa-chevron-down chev"></i>
+        </button>
+        <div class="panel-body">
+          <div class="color-swatches" id="colorSwatches">
+            <button class="swatch active" style="background:#ffffff" data-color="#ffffff" aria-label="سفید"></button>
+            <button class="swatch" style="background:#000000" data-color="#000000" aria-label="مشکی"></button>
+            <button class="swatch" style="background:#ff5c72" data-color="#ff5c72" aria-label="قرمز"></button>
+            <button class="swatch" style="background:#2dd4a8" data-color="#2dd4a8" aria-label="سبز"></button>
+            <button class="swatch" style="background:#7c8cff" data-color="#7c8cff" aria-label="آبی"></button>
+            <button class="swatch" style="background:#fbbf24" data-color="#fbbf24" aria-label="زرد"></button>
+            <button class="swatch" style="background:#a78bfa" data-color="#a78bfa" aria-label="بنفش"></button>
+            <button class="swatch" style="background:#f472b6" data-color="#f472b6" aria-label="صورتی"></button>
+          </div>
+          <div class="color-input-wrap">
+            <input type="color" id="customColor" value="#ffffff" aria-label="انتخاب رنگ سفارشی">
+            <input type="text" id="colorHex" value="#FFFFFF" aria-label="کد رنگ" maxlength="7">
+          </div>
+        </div>
+      </div>
+
+      <div class="panel open" data-panel>
+        <button class="panel-head" aria-expanded="true">
+          <div class="ph-icon"><i class="fas fa-pen-nib"></i></div>
+          <span class="ph-title">تنظیمات ابزار</span>
+          <i class="fas fa-chevron-down chev"></i>
+        </button>
+        <div class="panel-body">
+          <div class="slider-row">
+            <div class="slider-top"><span class="lbl"><i class="fas fa-circle"></i>ضخامت</span><span class="val" id="v-strokeWidth">3</span></div>
+            <input type="range" id="strokeWidth" min="1" max="50" value="3" aria-label="ضخامت خط">
+          </div>
+          <div class="field">
+            <div class="field-label"><i class="fas fa-fill-drip"></i> پرکردن</div>
+            <div class="btn-row">
+              <button class="btn ghost" id="fillNone">بدون پر</button>
+              <button class="btn ghost active" id="fillColor">پر با رنگ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel open" data-panel id="objPropsPanel">
+        <button class="panel-head" aria-expanded="true">
+          <div class="ph-icon"><i class="fas fa-cog"></i></div>
+          <span class="ph-title">خصوصیات شیء</span>
+          <i class="fas fa-chevron-down chev"></i>
+        </button>
+        <div class="panel-body">
+          <div class="obj-props" id="objProps">
+            <div class="layers-empty">
+              <i class="fas fa-mouse-pointer"></i>
+              شیئی انتخاب نشده
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="crop-overlay" id="cropOverlay" role="dialog" aria-label="برش تصویر">
+  <div class="crop-topbar"><i class="fas fa-info-circle"></i> ناحیه مورد نظر را بکشید و تایید کنید</div>
+  <div class="crop-container" id="cropContainer">
+    <canvas id="cropCanvas"></canvas>
+    <div class="crop-box" id="cropBox">
+      <div class="crop-handle tl" data-handle="tl"></div>
+      <div class="crop-handle tr" data-handle="tr"></div>
+      <div class="crop-handle bl" data-handle="bl"></div>
+      <div class="crop-handle br" data-handle="br"></div>
+    </div>
+  </div>
+  <div class="crop-actions">
+    <button class="btn ghost" id="cropCancel"><i class="fas fa-xmark"></i> انصراف</button>
+    <button class="btn primary" id="cropApply"><i class="fas fa-check"></i> اعمال برش</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><i class="fas fa-check"></i><span id="toastMsg"></span></div>
+<input type="file" id="fileInput" accept="image/*" hidden>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   عناصر
+   ============================================================ */
+const $ = id => document.getElementById(id);
+const canvas = $('canvas');
+const ctx = canvas.getContext('2d');
+const canvasShell = $('canvasShell');
+const stage = $('stage');
+const emptyState = $('emptyState');
+const emptyCard = $('emptyCard');
+const fileInput = $('fileInput');
+const loading = $('loading');
+const toast = $('toast');
+const toastMsg = $('toastMsg');
+const zoomLevel = $('zoomLevel');
+const fileNameEl = $('fileName');
+const dimensionDisplay = $('dimensionDisplay');
+const undoBtn = $('undoBtn');
+const redoBtn = $('redoBtn');
+const textPanel = $('textPanel');
+const layersList = $('layersList');
+const objProps = $('objProps');
+const rightbar = $('rightbar');
+const rightbarBackdrop = $('rightbarBackdrop');
+
+/* ============================================================
+   وضعیت
+   ============================================================ */
+const state = {
+  original: null,
+  fileName: '',
+  hasImage: false,
+  rotation: 0,
+  flipH: false, flipV: false,
+  zoom: 1,
+  filters: {brightness:100, contrast:100, saturate:100, hue:0, blur:0, grayscale:0, sepia:0, invert:0},
+  quality: 92,
+  exportFormat: 'png',
+  activePreset: 'original',
+  tool: 'select',
+  color: '#ffffff',
+  fill: true,
+  strokeWidth: 3,
+  objects: [],
+  selectedId: null,
+  drawing: null,
+  nextId: 1,
+  history: [],
+  historyIndex: -1,
+  _lastMouseX: 0,
+  _lastMouseY: 0
+};
+const MAX_HISTORY = 30;
+
+// پارامترهای فعال شکل
+const shapeParams = {
+  polygonSides: 5,
+  starPoints: 5,
+  starInner: 45,
+  cornerRadius:10,
+  arrowHead: 30
+};
+let currentShapeType = 'rect';
+
+const SHAPE_DEFAULTS = {
+  rect:        {name:'مستطیل',        icon:'fa-square'},
+  roundRect:   {name:'مستطیل گرد',    icon:'fa-square'},
+  circle:      {name:'دایره',          icon:'fa-circle'},
+  ellipse:     {name:'بیضی',           icon:'fa-circle-notch'},
+  triangle:    {name:'مثلث',           icon:'fa-play'},
+  polygon:     {name:'چندضلعی',        icon:'fa-draw-polygon'},
+  star:        {name:'ستاره',           icon:'fa-star'},
+  diamond:     {name:'لوزی',           icon:'fa-diamond'},
+  arrow:       {name:'فلش',             icon:'fa-arrow-right'},
+  heart:       {name:'قلب',             icon:'fa-heart'},
+  trapezoid:   {name:'ذوزنقه',         icon:'fa-caret-up'},
+  parallelogram:{name:'متوازی‌الاضلاع', icon:'fa-parallelogram'},
+  line:        {name:'خط',              icon:'fa-minus'}
+};
+
+/* ============================================================
+   helpers
+   ============================================================ */
+function showToast(msg, type='info'){
+  toastMsg.textContent = msg;
+  toast.className = 'toast show ' + type;
+  const ic = toast.querySelector('i');
+  ic.className = type==='success' ? 'fas fa-check-circle' :
+    type==='error' ? 'fas fa-exclamation-circle' : 'fas fa-info-circle';
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>toast.classList.remove('show'), 2200);
+}
+function setLoading(on){ loading.classList.toggle('active', on); }
+function filterString(f=state.filters){
+  return `brightness(${f.brightness}%) contrast(${f.contrast}%) `+
+    `saturate(${f.saturate}%) hue-rotate(${f.hue}deg) blur(${f.blur}px) `+
+    `grayscale(${f.grayscale}%) sepia(${f.sepia}%) invert(${f.invert}%)`;
+}
+function isFilterDefault(f=state.filters){
+  return f.brightness===100 && f.contrast===100 && f.saturate===100 &&
+    f.hue===0 && f.blur===0 && f.grayscale===0 && f.sepia===0 && f.invert===0;
+}
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  }[c]));
+}
+function cloneObjects(objs){
+  return objs.map(o => {
+    const copy = {...o};
+    if(o.points) copy.points = o.points.map(p => ({...p}));
+    return copy;
+  });
+}
+
+function syncSliderLabels(){
+  const f = state.filters;
+  $('v-brightness').textContent = f.brightness;
+  $('v-contrast').textContent = f.contrast;
+  $('v-saturate').textContent = f.saturate;
+  $('v-hue').textContent = f.hue;
+  $('v-blur').textContent = f.blur;
+  $('v-grayscale').textContent = f.grayscale;
+  $('v-sepia').textContent = f.sepia;
+  $('v-invert').textContent = f.invert;
+  $('v-quality').textContent = state.quality;
+  $('v-strokeWidth').textContent = state.strokeWidth;
+}
+function syncSlidersFromState(){
+  const f = state.filters;
+  $('brightness').value = f.brightness;
+  $('contrast').value = f.contrast;
+  $('saturate').value = f.saturate;
+  $('hue').value = f.hue;
+  $('blur').value = f.blur;
+  $('grayscale').value = f.grayscale;
+  $('sepia').value = f.sepia;
+  $('invert').value = f.invert;
+  $('quality').value = state.quality;
+  $('strokeWidth').value = state.strokeWidth;
+  $('exportFormat').value = state.exportFormat;
+  syncSliderLabels();
+}
+
+/* ============================================================
+   تاریخچه
+   ============================================================ */
+function snapshot(){
+  return {
+    original: state.original ? {src: state.original.src} : null,
+    rotation: state.rotation, flipH: state.flipH, flipV: state.flipV,
+    filters: {...state.filters},
+    objects: cloneObjects(state.objects),
+    nextId: state.nextId,
+    hasImage: state.hasImage
+  };
+}
+function pushHistory(){
+  state.history = state.history.slice(0, state.historyIndex+1);
+  state.history.push(snapshot());
+  if(state.history.length > MAX_HISTORY) state.history.shift();
+  state.historyIndex = state.history.length - 1;
+  updateHistoryButtons();
+}
+function restoreHistory(index){
+  if(index < 0 || index >= state.history.length) return;
+  const s = state.history[index];
+  state.rotation = s.rotation;
+  state.flipH = s.flipH; state.flipV = s.flipV;
+  state.filters = {...s.filters};
+  state.objects = cloneObjects(s.objects);
+  state.nextId = s.nextId;
+  state.selectedId = null;
+  state.hasImage = s.hasImage;
+  state.historyIndex = index;
+  syncSlidersFromState();
+  if(s.original){
+    if(!state.original || state.original.src !== s.original.src){
+      const img = new Image();
+      img.onload = () => {
+        state.original = img;
+        renderAll();
+        updateLayersList();
+        updateObjProps();
+      };
+      img.src = s.original.src;
+    } else {
+      renderAll();
+    }
+  } else {
+    state.original = null;
+    renderAll();
+  }
+  updateLayersList();
+  updateObjProps();
+  updateHistoryButtons();
+}
+function undo(){ if(state.historyIndex > 0){ restoreHistory(state.historyIndex-1); showToast('واگرد', 'info'); } }
+function redo(){ if(state.historyIndex < state.history.length-1){ restoreHistory(state.historyIndex+1); showToast('ازنو', 'info'); } }
+function updateHistoryButtons(){
+  undoBtn.disabled = state.historyIndex <= 0;
+  redoBtn.disabled = state.historyIndex >= state.history.length-1;
+}
+
+/* ============================================================
+   رندر
+   ============================================================ */
+function renderAll(){
+  render();
+  updateDimensionDisplay();
+}
+function render(){
+  if(!state.hasImage){
+    canvas.width = 900;
+    canvas.height = 600;
+    ctx.fillStyle = '#0e1018';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    updateEmptyState();
+    return;
+  }
+  const img = state.original;
+  const w = img.naturalWidth, h = img.naturalHeight;
+  let cw, ch;
+  if(state.rotation % 180 === 0){ cw = w; ch = h; }
+  else { cw = h; ch = w; }
+  if(canvas.width !== cw) canvas.width = cw;
+  if(canvas.height !== ch) canvas.height = ch;
+
+  ctx.save();
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.filter = filterString();
+  ctx.translate(cw/2, ch/2);
+  ctx.rotate(state.rotation * Math.PI/180);
+  ctx.scale(state.flipH ? -1 : 1, state.flipV ? -1 : 1);
+  ctx.drawImage(img, -w/2, -h/2, w, h);
+  ctx.restore();
+
+  ctx.save();
+  ctx.filter = 'none';
+  drawObjects();
+  ctx.restore();
+
+  if(state.selectedId){
+    const obj = state.objects.find(o => o.id === state.selectedId);
+    if(obj) drawSelection(obj);
+  }
+  updateEmptyState();
+  updateDimensionDisplay();
+}
+function updateEmptyState(){
+  emptyState.style.display = state.hasImage ? 'none' : 'flex';
+}
+function updateDimensionDisplay(){
+  dimensionDisplay.textContent = state.hasImage ? `${canvas.width}×${canvas.height}` : '—';
+}
+
+/* ============================================================
+   رسم اشیاء
+   ============================================================ */
+function drawObjects(){
+  for(const obj of state.objects){
+    if(obj.hidden) continue;
+
+    if(obj.type === 'brush'){
+      if(!obj.points || obj.points.length < 2) continue;
+      ctx.save();
+      ctx.strokeStyle = obj.color;
+      ctx.lineWidth = obj.width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(obj.points[0].x, obj.points[0].y);
+      for(let i=1;i<obj.points.length;i++) ctx.lineTo(obj.points[i].x, obj.points[i].y);
+      ctx.stroke();
+      ctx.restore();
+
+    } else if(obj.type === 'line'){
+      ctx.save();
+      ctx.strokeStyle = obj.color;
+      ctx.lineWidth = obj.width;
+      ctx.lineCap = 'round';
+      if(obj.dashed) ctx.setLineDash([obj.width*3, obj.width*2]);
+      ctx.beginPath();
+      ctx.moveTo(obj.x1, obj.y1);
+      ctx.lineTo(obj.x2, obj.y2);
+      ctx.stroke();
+      ctx.restore();
+
+    } else if(obj.type === 'text'){
+      ctx.save();
+      ctx.fillStyle = obj.color;
+      ctx.font = `${obj.weight} ${obj.size}px "${obj.font}", sans-serif`;
+      ctx.textBaseline = 'top';
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      const lines = obj.text.split('\n');
+      lines.forEach((line, i) => {
+        ctx.fillText(line, obj.x, obj.y + i * obj.size * 1.3);
+      });
+      ctx.restore();
+
+    } else {
+      drawShapeWithStyle(ctx, obj);
+    }
+  }
+}
+
+function drawShapePath(c, obj){
+  const {x, y, w, h} = obj;
+  const cx = x + w/2, cy = y + h/2;
+  const aw = Math.abs(w), ah = Math.abs(h);
+
+  switch(obj.type){
+    case 'rect':
+      c.beginPath();
+      c.rect(x, y, w, h);
+      break;
+
+    case 'roundRect': {
+      const r = Math.min(obj.cornerRadius || 0, aw/2, ah/2);
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+      break;
+    }
+
+    case 'circle': {
+      const r = Math.min(aw, ah) / 2;
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI*2);
+      break;
+    }
+
+    case 'ellipse': {
+      c.beginPath();
+      c.ellipse(cx, cy, aw/2, ah/2, 0, 0, Math.PI*2);
+      break;
+    }
+
+    case 'triangle':
+      c.beginPath();
+      c.moveTo(cx, y);
+      c.lineTo(x + w, y + h);
+      c.lineTo(x, y + h);
+      c.closePath();
+      break;
+
+    case 'polygon': {
+      const sides = Math.max(3, obj.sides || 5);
+      c.beginPath();
+      for(let i=0;i<sides;i++){
+        const angle = (Math.PI*2/sides) * i - Math.PI/2;
+        const px = cx + Math.cos(angle) * aw/2;
+        const py = cy + Math.sin(angle) * ah/2;
+        if(i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.closePath();
+      break;
+    }
+
+    case 'star': {
+      const points = Math.max(4, obj.points || 5);
+      const outerRx = aw/2, outerRy = ah/2;
+      const innerRatio = (obj.innerRatio || 45) / 100;
+      const innerRx = outerRx * innerRatio, innerRy = outerRy * innerRatio;
+      c.beginPath();
+      for(let i=0;i<points*2;i++){
+        const angle = (Math.PI/points) * i - Math.PI/2;
+        const isOuter = i % 2 === 0;
+        const rx = isOuter ? outerRx : innerRx;
+        const ry = isOuter ? outerRy : innerRy;
+        const px = cx + Math.cos(angle) * rx;
+        const py = cy + Math.sin(angle) * ry;
+        if(i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.closePath();
+      break;
+    }
+
+    case 'diamond':
+      c.beginPath();
+      c.moveTo(cx, y);
+      c.lineTo(x + w, cy);
+      c.lineTo(cx, y + h);
+      c.lineTo(x, cy);
+      c.closePath();
+      break;
+
+    case 'arrow': {
+      const headSize = (obj.headSize || 30) / 100;
+      const headLen = aw * headSize;
+      const shaftH = ah * 0.4;
+      const shaftY = cy - shaftH/2;
+      c.beginPath();
+      c.moveTo(x, shaftY);
+      c.lineTo(x + w - headLen, shaftY);
+      c.lineTo(x + w - headLen, y);
+      c.lineTo(x + w, cy);
+      c.lineTo(x + w - headLen, y + h);
+      c.lineTo(x + w - headLen, shaftY + shaftH);
+      c.lineTo(x, shaftY + shaftH);
+      c.closePath();
+      break;
+    }
+
+    case 'heart': {
+      const topY = y + h * 0.3;
+      c.beginPath();
+      c.moveTo(cx, y + h);
+      c.bezierCurveTo(x - w*0.1, y + h*0.55, x + w*0.1, y, cx, topY);
+      c.bezierCurveTo(x + w*0.9, y, x + w*1.1, y + h*0.55, cx, y + h);
+      c.closePath();
+      break;
+    }
+
+    case 'trapezoid': {
+      const inset = aw * 0.2;
+      c.beginPath();
+      c.moveTo(x + inset, y);
+      c.lineTo(x + w - inset, y);
+      c.lineTo(x + w, y + h);
+      c.lineTo(x, y + h);
+      c.closePath();
+      break;
+    }
+
+    case 'parallelogram': {
+      const skew = aw * 0.2;
+      c.beginPath();
+      c.moveTo(x + skew, y);
+      c.lineTo(x + w, y);
+      c.lineTo(x + w - skew, y + h);
+      c.lineTo(x, y + h);
+      c.closePath();
+      break;
+    }
+
+    default:
+      c.beginPath();
+      c.rect(x, y, w, h);
+  }
+}
+
+function drawShapeWithStyle(c, obj){
+  c.save();
+
+  if(obj.rotation){
+    const cx = obj.x + obj.w/2;
+    const cy = obj.y + obj.h/2;
+    c.translate(cx, cy);
+    c.rotate(obj.rotation * Math.PI/180);
+    c.translate(-cx, -cy);
+  }
+
+  c.globalAlpha = obj.opacity !== undefined ? obj.opacity : 1;
+
+  if(obj.shadow){
+    c.shadowColor = obj.shadowColor || '#000';
+    c.shadowBlur = obj.shadowBlur || 15;
+    c.shadowOffsetX = 0;
+    c.shadowOffsetY = 4;
+  }
+
+  drawShapePath(c, obj);
+
+  if(obj.fill){
+    if(obj.gradient){
+      const grad = c.createLinearGradient(obj.x, obj.y, obj.x + obj.w, obj.y + obj.h);
+      grad.addColorStop(0, obj.color);
+      grad.addColorStop(1, obj.gradientColor2 || '#000000');
+      c.fillStyle = grad;
+    } else {
+      c.fillStyle = obj.color;
+    }
+    c.fill();
+  }
+
+  if(!obj.fill || obj.width > 0){
+    c.strokeStyle = obj.color;
+    c.lineWidth = obj.width;
+    c.lineJoin = 'round';
+    c.lineCap = 'round';
+    c.stroke();
+  }
+
+  c.restore();
+}
+
+function drawSelection(obj){
+  const bbox = getBBox(obj);
+  if(!bbox) return;
+  const isSimple = obj.type === 'brush' || obj.type === 'line' || obj.type === 'text';
+  const cx = bbox.x + bbox.w/2;
+  const cy = bbox.y + bbox.h/2;
+
+  ctx.save();
+  if(obj.rotation){
+    ctx.translate(cx, cy);
+    ctx.rotate(obj.rotation * Math.PI/180);
+    ctx.translate(-cx, -cy);
+  }
+
+  ctx.strokeStyle = '#7c8cff';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5,4]);
+  ctx.strokeRect(bbox.x-4, bbox.y-4, bbox.w+8, bbox.h+8);
+  ctx.setLineDash([]);
+
+  if(isSimple){
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#7c8cff';
+    ctx.lineWidth = 1.5;
+    [[bbox.x-4,bbox.y-4],[bbox.x+bbox.w+4,bbox.y-4],[bbox.x-4,bbox.y+bbox.h+4],[bbox.x+bbox.w+4,bbox.y+bbox.h+4]].forEach(([x,y])=>{
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+    });
+    ctx.restore();
+    return;
+  }
+
+  const handles = [
+    {x:bbox.x-4, y:bbox.y-4},
+    {x:cx, y:bbox.y-4},
+    {x:bbox.x+bbox.w+4, y:bbox.y-4},
+    {x:bbox.x+bbox.w+4, y:cy},
+    {x:bbox.x+bbox.w+4, y:bbox.y+bbox.h+4},
+    {x:cx, y:bbox.y+bbox.h+4},
+    {x:bbox.x-4, y:bbox.y+bbox.h+4},
+    {x:bbox.x-4, y:cy}
+  ];
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#7c8cff';
+  ctx.lineWidth = 1.5;
+  handles.forEach(h => {
+    ctx.beginPath();
+    ctx.rect(h.x-4, h.y-4, 8, 8);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  const rotateY = bbox.y - 24;
+  ctx.beginPath();
+  ctx.moveTo(cx, bbox.y-4);
+  ctx.lineTo(cx, rotateY);
+  ctx.strokeStyle = '#7c8cff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, rotateY, 6, 0, Math.PI*2);
+  ctx.fillStyle = '#7c8cff';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '8px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('↻', cx, rotateY);
+
+  ctx.restore();
+}
+
+function getBBox(obj){
+  if(!obj) return null;
+  if(obj.type === 'brush'){
+    if(!obj.points || obj.points.length === 0) return null;
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    obj.points.forEach(p=>{
+      minX=Math.min(minX,p.x); minY=Math.min(minY,p.y);
+      maxX=Math.max(maxX,p.x); maxY=Math.max(maxY,p.y);
+    });
+    return {x:minX, y:minY, w:maxX-minX, h:maxY-minY};
+  }
+  if(obj.type === 'line'){
+    return {
+      x:Math.min(obj.x1,obj.x2), y:Math.min(obj.y1,obj.y2),
+      w:Math.abs(obj.x2-obj.x1), h:Math.abs(obj.y2-obj.y1)
+    };
+  }
+  if(obj.type === 'text'){
+    ctx.save();
+    ctx.font = `${obj.weight} ${obj.size}px "${obj.font}", sans-serif`;
+    ctx.direction = 'rtl';
+    const lines = obj.text.split('\n');
+    let maxW = 0;
+    lines.forEach(l => maxW = Math.max(maxW, ctx.measureText(l).width));
+    ctx.restore();
+    return {x:obj.x - maxW, y:obj.y, w:maxW, h:lines.length*obj.size*1.3};
+  }
+  return {x:obj.x, y:obj.y, w:Math.abs(obj.w), h:Math.abs(obj.h)};
+}
+
+function distToSegment(px, py, x1, y1, x2, y2){
+  const dx = x2 - x1, dy = y2 - y1;
+  const len2 = dx*dx + dy*dy;
+  if(len2 === 0) return Math.hypot(px - x1, py - y1);
+  let t = ((px - x1)*dx + (py - y1)*dy) / len2;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t*dx), py - (y1 + t*dy));
+}
+
+function hitTest(x, y){
+  for(let i = state.objects.length-1; i>=0; i--){
+    const obj = state.objects[i];
+    if(obj.hidden) continue;
+    if(obj.type === 'brush'){
+      const threshold = Math.max(obj.width/2, 8);
+      for(let j=0;j<obj.points.length-1;j++){
+        const p1 = obj.points[j], p2 = obj.points[j+1];
+        if(distToSegment(x, y, p1.x, p1.y, p2.x, p2.y) < threshold) return obj;
+      }
+      if(obj.points.length === 1){
+        if(Math.hypot(obj.points[0].x-x, obj.points[0].y-y) < threshold) return obj;
+      }
+    } else if(obj.type === 'line'){
+      if(distToSegment(x, y, obj.x1, obj.y1, obj.x2, obj.y2) < Math.max(obj.width/2, 8)) return obj;
+    } else {
+      const b = getBBox(obj);
+      if(!b) continue;
+      const pad = 8;
+      if(x >= b.x - pad && x <= b.x + b.w + pad &&
+         y >= b.y - pad && y <= b.y + b.h + pad) return obj;
+    }
+  }
+  return null;
+}
+
+function hitTestHandle(pos){
+  if(!state.selectedId) return null;
+  const obj = state.objects.find(o => o.id === state.selectedId);
+  if(!obj) return null;
+  if(obj.type === 'brush' || obj.type === 'line' || obj.type === 'text') return null;
+  const bbox = getBBox(obj);
+  if(!bbox) return null;
+
+  const cx = bbox.x + bbox.w/2;
+  const cy = bbox.y + bbox.h/2;
+
+  let px = pos.x, py = pos.y;
+  if(obj.rotation){
+    const rad = -obj.rotation * Math.PI/180;
+    const dx = px - cx, dy = py - cy;
+    px = cx + dx * Math.cos(rad) - dy * Math.sin(rad);
+    py = cy + dx * Math.sin(rad) + dy * Math.cos(rad);
+  }
+
+  const handles = [
+    {name:'nw', x:bbox.x-4, y:bbox.y-4},
+    {name:'n',  x:cx, y:bbox.y-4},
+    {name:'ne', x:bbox.x+bbox.w+4, y:bbox.y-4},
+    {name:'e',  x:bbox.x+bbox.w+4, y:cy},
+    {name:'se', x:bbox.x+bbox.w+4, y:bbox.y+bbox.h+4},
+    {name:'s',  x:cx, y:bbox.y+bbox.h+4},
+    {name:'sw', x:bbox.x-4, y:bbox.y+bbox.h+4},
+    {name:'w',  x:bbox.x-4, y:cy},
+    {name:'rotate', x:cx, y:bbox.y-24}
+  ];
+
+  for(const h of handles){
+    if(Math.hypot(px - h.x, py - h.y) < 10) return h;
+  }
+  return null;
+}
+
+/* ============================================================
+   مختصات
+   ============================================================ */
+function getCanvasPos(e){
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - rect.left) * (canvas.width / rect.width),
+    y: (e.clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+/* ============================================================
+   رویدادهای بوم
+   ============================================================ */
+let mouseDown = false, dragMode = null, dragStart = null;
+
+function updateCursor(){
+  canvas.className = '';
+  canvas.classList.add('tool-' + state.tool);
+}
+
+function createShape(type, pos){
+  const def = SHAPE_DEFAULTS[type] || SHAPE_DEFAULTS.rect;
+  const base = {
+    id: state.nextId++,
+    type,
+    name: def.name,
+    color: state.color,
+    fill: state.fill,
+    width: state.strokeWidth,
+    opacity: 1,
+    rotation: 0,
+    shadow: false,
+    shadowColor: '#000000',
+    shadowBlur: 0,
+    gradient: false,
+    gradientColor2: '#000000',
+    x: pos.x, y: pos.y, w: 0, h: 0
+  };
+  if(type === 'polygon') base.sides = shapeParams.polygonSides;
+  if(type === 'star'){ base.points = shapeParams.starPoints; base.innerRatio = shapeParams.starInner; }
+  if(type === 'roundRect') base.cornerRadius = shapeParams.cornerRadius;
+  if(type === 'arrow') base.headSize = shapeParams.arrowHead;
+
+  if(type === 'line'){
+    base.x1 = pos.x; base.y1 = pos.y; base.x2 = pos.x; base.y2 = pos.y;
+    delete base.x; delete base.y; delete base.w; delete base.h;
+  }
+  return base;
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  if(!state.hasImage) return;
+  if(e.button !== 0) return;
+  e.preventDefault();
+  const pos = getCanvasPos(e);
+
+  if(state.tool === 'select'){
+    if(state.selectedId){
+      const handle = hitTestHandle(pos);
+      if(handle){
+        dragMode = 'handle-' + handle.name;
+        dragStart = {
+          x: pos.x, y: pos.y,
+          obj: JSON.parse(JSON.stringify(state.objects.find(o => o.id === state.selectedId))),
+          handle: handle.name
+        };
+        mouseDown = true;
+        canvas.setPointerCapture(e.pointerId);
+        canvas.classList.add('is-dragging');
+        return;
+      }
+    }
+
+    const hit = hitTest(pos.x, pos.y);
+    if(hit){
+      state.selectedId = hit.id;
+      dragMode = 'move';
+      dragStart = {
+        x: pos.x, y: pos.y,
+        obj: JSON.parse(JSON.stringify(hit))
+      };
+      mouseDown = true;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.classList.add('is-dragging');
+      render();
+      updateLayersList();
+      updateObjProps();
+    } else {
+      state.selectedId = null;
+      render();
+      updateLayersList();
+      updateObjProps();
+    }
+    return;
+  }
+
+  if(state.tool === 'eraser'){
+    const hit = hitTest(pos.x, pos.y);
+    if(hit){
+      state.objects = state.objects.filter(o => o.id !== hit.id);
+      if(state.selectedId === hit.id) state.selectedId = null;
+      render();
+      updateLayersList();
+      updateObjProps();
+      pushHistory();
+    }
+    return;
+  }
+
+  if(state.tool === 'brush'){
+    mouseDown = true;
+    state.selectedId = null;
+    const newObj = {
+      id: state.nextId++,
+      type: 'brush',
+      name: 'قلمو',
+      points: [{x:pos.x, y:pos.y}],
+      color: state.color,
+      width: state.strokeWidth
+    };
+    state.objects.push(newObj);
+    state.drawing = newObj;
+    canvas.setPointerCapture(e.pointerId);
+    render();
+    return;
+  }
+
+  if(state.tool === 'text'){
+    openTextPanel(pos);
+    return;
+  }
+
+  if(state.tool === 'line'){
+    mouseDown = true;
+    state.selectedId = null;
+    const newObj = createShape('line', pos);
+    state.objects.push(newObj);
+    state.drawing = newObj;
+    canvas.setPointerCapture(e.pointerId);
+    render();
+    return;
+  }
+
+  if(state.tool === 'shape'){
+    mouseDown = true;
+    state.selectedId = null;
+    const newObj = createShape(currentShapeType, pos);
+    state.objects.push(newObj);
+    state.drawing = newObj;
+    canvas.setPointerCapture(e.pointerId);
+    render();
+    return;
+  }
+});
+
+function onPointerMove(e){
+  if(!state.hasImage) return;
+  const pos = getCanvasPos(e);
+  state._lastMouseX = pos.x;
+  state._lastMouseY = pos.y;
+
+  if(!mouseDown){
+    if(state.tool === 'select'){
+      const handle = state.selectedId ? hitTestHandle(pos) : null;
+      if(handle){
+        canvas.style.cursor =
+          handle.name === 'rotate' ? 'grab' :
+          handle.name === 'n' || handle.name === 's' ? 'ns-resize' :
+          handle.name === 'e' || handle.name === 'w' ? 'ew-resize' :
+          handle.name.includes('n') && handle.name.includes('w') ? 'nwse-resize' :
+          handle.name.includes('n') && handle.name.includes('e') ? 'nesw-resize' :
+          handle.name.includes('s') && handle.name.includes('w') ? 'nesw-resize' :
+          handle.name.includes('s') && handle.name.includes('e') ? 'nwse-resize' : 'default';
+        return;
+      }
+      const hit = hitTest(pos.x, pos.y);
+      canvas.style.cursor = hit ? 'move' : 'default';
+    }
+    return;
+  }
+
+  if(state.tool === 'brush' && state.drawing){
+    state.drawing.points.push({x:pos.x, y:pos.y});
+    render();
+    return;
+  }
+
+  if(state.drawing){
+    const obj = state.drawing;
+    if(obj.type === 'line'){ obj.x2 = pos.x; obj.y2 = pos.y; }
+    else { obj.w = pos.x - obj.x; obj.h = pos.y - obj.y; }
+    render();
+    return;
+  }
+
+  if(dragMode && dragMode.startsWith('handle-') && dragStart){
+    const obj = state.objects.find(o => o.id === state.selectedId);
+    if(obj){
+      const handle = dragMode.replace('handle-', '');
+      applyHandleResize(obj, dragStart.obj, pos.x - dragStart.x, pos.y - dragStart.y, handle);
+      render();
+    }
+    return;
+  }
+
+  if(dragMode === 'move' && state.selectedId && dragStart){
+    const obj = state.objects.find(o => o.id === state.selectedId);
+    if(obj){
+      const dx = pos.x - dragStart.x;
+      const dy = pos.y - dragStart.y;
+      moveObject(obj, dragStart.obj, dx, dy);
+      render();
+    }
+  }
+}
+canvas.addEventListener('pointermove', onPointerMove);
+
+function onPointerUp(e){
+  if(!state.hasImage) return;
+  canvas.classList.remove('is-dragging');
+  if(state.drawing){
+    const obj = state.drawing;
+    if(obj.type !== 'line' && obj.type !== 'brush'){
+      if(obj.w < 0){ obj.x += obj.w; obj.w = -obj.w; }
+      if(obj.h < 0){ obj.y += obj.h; obj.h = -obj.h; }
+      if(obj.w < 3 && obj.h < 3){
+        state.objects = state.objects.filter(o => o.id !== obj.id);
+      }
+    }
+    state.drawing = null;
+    pushHistory();
+    render();
+    updateLayersList();
+  }
+  if(dragMode && (dragMode === 'move' || dragMode.startsWith('handle-'))){
+    pushHistory();
+    dragMode = null;
+    dragStart = null;
+    updateObjProps();
+  }
+  mouseDown = false;
+}
+window.addEventListener('pointerup', onPointerUp);
+window.addEventListener('pointercancel', () => {
+  canvas.classList.remove('is-dragging');
+  if(state.drawing){ state.drawing = null; render(); }
+  if(dragMode){ dragMode = null; dragStart = null; }
+  mouseDown = false;
+});
+
+function applyHandleResize(obj, orig, dx, dy, handle){
+  if(obj.type === 'brush' || obj.type === 'line' || obj.type === 'text') return;
+
+  const b = getBBox(orig);
+  if(!b) return;
+
+  let {x, y, w, h} = b;
+
+  if(orig.rotation){
+    const rad = -orig.rotation * Math.PI/180;
+    const ndx = dx * Math.cos(rad) - dy * Math.sin(rad);
+    const ndy = dx * Math.sin(rad) + dy * Math.cos(rad);
+    dx = ndx; dy = ndy;
+  }
+
+  switch(handle){
+    case 'nw': x += dx; y += dy; w -= dx; h -= dy; break;
+    case 'n':  y += dy; h -= dy; break;
+    case 'ne': w += dx; y += dy; h -= dy; break;
+    case 'e':  w += dx; break;
+    case 'se': w += dx; h += dy; break;
+    case 's':  h += dy; break;
+    case 'sw': x += dx; w -= dx; h += dy; break;
+    case 'w':  x += dx; w -= dx; break;
+    case 'rotate': {
+      const cx = b.x + b.w/2, cy = b.y + b.h/2;
+      const angle = Math.atan2(state._lastMouseY - cy, state._lastMouseX - cx);
+      obj.rotation = ((angle * 180/Math.PI) + 90 + 360) % 360;
+      return;
+    }
+  }
+
+  if(w < 5) w = 5;
+  if(h < 5) h = 5;
+
+  obj.x = x; obj.y = y; obj.w = w; obj.h = h;
+}
+
+function moveObject(obj, orig, dx, dy){
+  if(obj.type === 'brush'){
+    obj.points = orig.points.map(p => ({x:p.x+dx, y:p.y+dy}));
+  } else if(obj.type === 'line'){
+    obj.x1 = orig.x1+dx; obj.y1 = orig.y1+dy;
+    obj.x2 = orig.x2+dx; obj.y2 = orig.y2+dy;
+  } else {
+    obj.x = orig.x + dx;
+    obj.y = orig.y + dy;
+  }
+}
+
+/* ============================================================
+   پنل متن
+   ============================================================ */
+let pendingTextPos = null;
+
+function openTextPanel(pos){
+  pendingTextPos = pos;
+  textPanel.classList.add('show');
+  $('textContent').value = '';
+  setTimeout(()=>$('textContent').focus(), 50);
+}
+function closeTextPanel(){ textPanel.classList.remove('show'); pendingTextPos = null; }
+$('textClose').addEventListener('click', closeTextPanel);
+$('textCancel').addEventListener('click', closeTextPanel);
+
+$('textApply').addEventListener('click', () => {
+  const text = $('textContent').value.trim();
+  if(!text){ showToast('متن خالی است', 'error'); return; }
+  if(!pendingTextPos){ showToast('موقعیت مشخص نیست', 'error'); return; }
+  const size = parseInt($('textSize').value) || 32;
+  const weight = $('textWeight').value || '400';
+  const font = $('textFont').value || 'Vazirmatn';
+  const obj = {
+    id: state.nextId++,
+    type: 'text',
+    name: 'متن: ' + text.slice(0, 20),
+    text,
+    x: pendingTextPos.x, y: pendingTextPos.y,
+    size, weight, font,
+    color: state.color
+  };
+  state.objects.push(obj);
+  state.selectedId = obj.id;
+  closeTextPanel();
+  pushHistory();
+  render();
+  updateLayersList();
+  updateObjProps();
+  showToast('متن اضافه شد', 'success');
+});
+
+$('textContent').addEventListener('keydown', (e) => {
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+    e.preventDefault();
+    $('textApply').click();
+  } else if(e.key === 'Escape'){
+    closeTextPanel();
+  }
+});
+
+/* ============================================================
+   انتخاب ابزار
+   ============================================================ */
+document.querySelectorAll('.tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if(!state.hasImage && btn.dataset.tool !== 'select'){
+      showToast('ابتدا یک تصویر بارگذاری کنید', 'error');
+      return;
+    }
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.tool = btn.dataset.tool;
+    if(state.tool !== 'select'){
+      state.selectedId = null;
+      updateLayersList();
+      updateObjProps();
+    }
+    updateCursor();
+    render();
+  });
+});
+
+/* ============================================================
+   رنگ — تفکیک رنگ ابزار از رنگ شیء
+   ============================================================ */
+document.querySelectorAll('.swatch').forEach(sw => {
+  sw.addEventListener('click', () => {
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    sw.classList.add('active');
+    setColor(sw.dataset.color, false);
+  });
+});
+$('customColor').addEventListener('input', (e) => setColor(e.target.value, false));
+$('colorHex').addEventListener('change', (e) => {
+  let v = e.target.value.trim();
+  if(!v.startsWith('#')) v = '#' + v;
+  if(/^#[0-9a-f]{6}$/i.test(v)) setColor(v, false);
+  else e.target.value = state.color.toUpperCase();
+});
+
+function setColor(c, applyToSelected){
+  state.color = c;
+  $('customColor').value = c;
+  $('colorHex').value = c.toUpperCase();
+  document.querySelectorAll('.swatch').forEach(s => {
+    s.classList.toggle('active', s.dataset.color.toLowerCase() === c.toLowerCase());
+  });
+  if(applyToSelected && state.selectedId){
+    const obj = state.objects.find(o => o.id === state.selectedId);
+    if(obj){
+      obj.color = c;
+      render();
+      pushHistory();
+    }
+  }
+}
+
+/* ============================================================
+   ضخامت / پرکردن
+   ============================================================ */
+$('strokeWidth').addEventListener('input', (e) => {
+  state.strokeWidth = parseInt(e.target.value);
+  syncSliderLabels();
+  if(state.selectedId){
+    const obj = state.objects.find(o => o.id === state.selectedId);
+    if(obj && obj.width !== undefined){
+      obj.width = state.strokeWidth;
+      render();
+    }
+  }
+});
+$('strokeWidth').addEventListener('change', () => pushHistory());
+
+$('fillNone').addEventListener('click', () => {
+  state.fill = false;
+  $('fillNone').classList.add('active');
+  $('fillColor').classList.remove('active');
+  if(state.selectedId){
+    const obj = state.objects.find(o => o.id === state.selectedId);
+    if(obj && 'fill' in obj){ obj.fill = false; render(); pushHistory(); }
+  }
+});
+$('fillColor').addEventListener('click', () => {
+  state.fill = true;
+  $('fillColor').classList.add('active');
+  $('fillNone').classList.remove('active');
+  if(state.selectedId){
+    const obj = state.objects.find(o => o.id === state.selectedId);
+    if(obj && 'fill' in obj){ obj.fill = true; render(); pushHistory(); }
+  }
+});
+
+/* ============================================================
+   تب‌ها
+   ============================================================ */
+document.querySelectorAll('.rb-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.rb-tab').forEach(t => {
+      t.classList.remove('active');
+      t.setAttribute('aria-selected', 'false');
+    });
+    document.querySelectorAll('.rb-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    tab.setAttribute('aria-selected', 'true');
+    $('tab-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+document.querySelectorAll('.panel-head').forEach(h => {
+  h.addEventListener('click', () => {
+    const panel = h.parentElement;
+    panel.classList.toggle('open');
+    h.setAttribute('aria-expanded', panel.classList.contains('open'));
+  });
+});
+
+/* ============================================================
+   Shape Picker و Parameters
+   ============================================================ */
+function updateShapeIcon(type){
+  const def = SHAPE_DEFAULTS[type] || SHAPE_DEFAULTS.rect;
+  $('shapeToolIcon').className = 'fas ' + def.icon;
+}
+
+document.querySelectorAll('.shape-option').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('.shape-option').forEach(o => o.classList.remove('active'));
+    opt.classList.add('active');
+    currentShapeType = opt.dataset.shape;
+    updateShapeIcon(currentShapeType);
+    updateShapeParamsVisibility(currentShapeType);
+    const shapeBtn = document.querySelector('.tool-btn[data-tool="shape"]');
+    if(shapeBtn) shapeBtn.click();
+  });
+});
+
+function updateShapeParamsVisibility(type){
+  const params = $('shapeParams');
+  const rows = {
+    polygonSides: $('polygonSidesRow'),
+    starPoints: $('starPointsRow'),
+    starInner: $('starInnerRow'),
+    cornerRadius: $('cornerRadiusRow'),
+    arrowHead: $('arrowHeadRow')
+  };
+  Object.values(rows).forEach(r => { if(r) r.style.display = 'none'; });
+  params.classList.add('hidden');
+
+  let anyVisible = false;
+  if(type === 'polygon'){ if(rows.polygonSides) rows.polygonSides.style.display = ''; anyVisible = true; }
+  if(type === 'star'){ if(rows.starPoints) rows.starPoints.style.display = ''; if(rows.starInner) rows.starInner.style.display = ''; anyVisible = true; }
+  if(type === 'roundRect'){ if(rows.cornerRadius) rows.cornerRadius.style.display = ''; anyVisible = true; }
+  if(type === 'arrow'){ if(rows.arrowHead) rows.arrowHead.style.display = ''; anyVisible = true; }
+
+  if(anyVisible) params.classList.remove('hidden');
+}
+
+[['polygonSides','polygonSides','v-polygonSides'],
+ ['starPoints','starPoints','v-starPoints'],
+ ['starInner','starInner','v-starInner'],
+ ['cornerRadius','cornerRadius','v-cornerRadius'],
+ ['arrowHead','arrowHead','v-arrowHead']].forEach(([id, key, valId]) => {
+  const el = $(id);
+  if(!el) return;
+  el.addEventListener('input', (e) => {
+    shapeParams[key] = parseInt(e.target.value);
+    $(valId).textContent = shapeParams[key];
+    if(state.selectedId){
+      const obj = state.objects.find(o => o.id === state.selectedId);
+      if(obj && obj.type === currentShapeType){
+        if(key === 'polygonSides') obj.sides = shapeParams[key];
+        if(key === 'starPoints') obj.points = shapeParams[key];
+        if(key === 'starInner') obj.innerRatio = shapeParams[key];
+        if(key === 'cornerRadius') obj.cornerRadius = shapeParams[key];
+        if(key === 'arrowHead') obj.headSize = shapeParams[key];
+        render();
+      }
+    }
+  });
+  el.addEventListener('change', () => pushHistory());
+});
+
+/* ============================================================
+   لایه‌ها
+   ============================================================ */
+function updateLayersList(){
+  if(state.objects.length === 0){
+    layersList.innerHTML = `
+      <div class="layers-empty">
+        <i class="fas fa-layer-group"></i>
+        هنوز لایه‌ای وجود ندارد<br>
+        از ابزارها برای افزودن استفاده کنید
+      </div>`;
+    return;
+  }
+  layersList.innerHTML = '';
+  const reversed = [...state.objects].reverse();
+  reversed.forEach(obj => {
+    const el = document.createElement('div');
+    el.className = 'layer-item' + (obj.id === state.selectedId ? ' selected' : '');
+    el.dataset.id = obj.id;
+    el.setAttribute('role', 'listitem');
+    const icon = {
+      brush:'fa-paintbrush', rect:'fa-square', roundRect:'fa-square',
+      circle:'fa-circle', ellipse:'fa-circle-notch', triangle:'fa-play',
+      polygon:'fa-draw-polygon', star:'fa-star', diamond:'fa-diamond',
+      arrow:'fa-arrow-right', heart:'fa-heart', trapezoid:'fa-caret-up',
+      parallelogram:'fa-parallelogram', line:'fa-minus', text:'fa-font'
+    }[obj.type] || 'fa-shapes';
+    el.innerHTML = `
+      <div class="layer-icon"><i class="fas ${icon}"></i></div>
+      <span class="layer-name">${escapeHtml(obj.name || obj.type)}</span>
+      <button class="layer-vis" data-act="vis" title="نمایش/مخفی" aria-label="نمایش یا مخفی">
+        <i class="fas ${obj.hidden ? 'fa-eye-slash' : 'fa-eye'}"></i>
+      </button>
+    `;
+    el.addEventListener('click', (e) => {
+      if(e.target.closest('[data-act="vis"]')){
+        obj.hidden = !obj.hidden;
+        render();
+        updateLayersList();
+        pushHistory();
+        return;
+      }
+      state.selectedId = obj.id;
+      render();
+      updateLayersList();
+      updateObjProps();
+      document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+      document.querySelector('.tool-btn[data-tool="select"]').classList.add('active');
+      state.tool = 'select';
+      updateCursor();
+    });
+    layersList.appendChild(el);
+  });
+}
+
+$('layerUp').addEventListener('click', () => {
+  if(!state.selectedId) return;
+  const idx = state.objects.findIndex(o => o.id === state.selectedId);
+  if(idx < 0 || idx === state.objects.length-1) return;
+  [state.objects[idx], state.objects[idx+1]] = [state.objects[idx+1], state.objects[idx]];
+  render(); updateLayersList(); pushHistory();
+});
+$('layerDown').addEventListener('click', () => {
+  if(!state.selectedId) return;
+  const idx = state.objects.findIndex(o => o.id === state.selectedId);
+  if(idx <= 0) return;
+  [state.objects[idx], state.objects[idx-1]] = [state.objects[idx-1], state.objects[idx]];
+  render(); updateLayersList(); pushHistory();
+});
+$('layerDup').addEventListener('click', () => {
+  if(!state.selectedId) return;
+  const obj = state.objects.find(o => o.id === state.selectedId);
+  if(!obj) return;
+  const copy = JSON.parse(JSON.stringify(obj));
+  copy.id = state.nextId++;
+  copy.name = (obj.name || obj.type) + ' (کپی)';
+  if(copy.type === 'brush') copy.points = copy.points.map(p=>({x:p.x+20, y:p.y+20}));
+  else if(copy.type === 'line'){ copy.x1+=20; copy.y1+=20; copy.x2+=20; copy.y2+=20; }
+  else { copy.x += 20; copy.y += 20; }
+  state.objects.push(copy);
+  state.selectedId = copy.id;
+  render(); updateLayersList(); updateObjProps(); pushHistory();
+  showToast('کپی شد', 'success');
+});
+$('layerDel').addEventListener('click', () => {
+  if(!state.selectedId) return;
+  state.objects = state.objects.filter(o => o.id !== state.selectedId);
+  state.selectedId = null;
+  render(); updateLayersList(); updateObjProps(); pushHistory();
+  showToast('حذف شد', 'info');
+});
+
+/* ============================================================
+   خصوصیات شیء
+   ============================================================ */
+function updateObjProps(){
+  if(!state.selectedId){
+    objProps.innerHTML = `<div class="layers-empty"><i class="fas fa-mouse-pointer"></i>شیئی انتخاب نشده</div>`;
+    return;
+  }
+  const obj = state.objects.find(o => o.id === state.selectedId);
+  if(!obj) return;
+  let html = '';
+  const bbox = getBBox(obj);
+
+  if(bbox && obj.type !== 'brush'){
+    html += `
+      <div class="prop-row"><span class="prop-label"><i class="fas fa-arrows-left-right"></i>X</span><input type="number" class="prop-input" data-prop="x" value="${Math.round(bbox.x)}"></div>
+      <div class="prop-row"><span class="prop-label"><i class="fas fa-arrows-up-down"></i>Y</span><input type="number" class="prop-input" data-prop="y" value="${Math.round(bbox.y)}"></div>
+      <div class="prop-row"><span class="prop-label"><i class="fas fa-arrows-left-right"></i>W</span><input type="number" class="prop-input" data-prop="w" value="${Math.round(bbox.w)}"></div>
+      <div class="prop-row"><span class="prop-label"><i class="fas fa-arrows-up-down"></i>H</span><input type="number" class="prop-input" data-prop="h" value="${Math.round(bbox.h)}"></div>
+    `;
+  }
+  if(obj.type === 'text'){
+    html += `
+      <div class="prop-row"><span class="prop-label"><i class="fas fa-text-height"></i>سایز</span><input type="number" class="prop-input" data-prop="size" value="${obj.size}"></div>
+      <div class="prop-row"><span class="prop-label"><i class="fas fa-font"></i>فونت</span>
+        <select class="prop-input" data-prop="font">
+          ${['Vazirmatn','Lalezar','Sahel','Shabnam','Samim','Estedad','Yekan Bakh','Gandom','Parastoo','Noto Naskh Arabic','Inter','Poppins','Roboto','Montserrat','Playfair Display','Lora','Bebas Neue','Oswald','Pacifico','Caveat'].map(f=>`<option value="${f}" ${f===obj.font?'selected':''}>${f}</option>`).join('')}
+        </select>
+      </div>
+    `;
+  }
+  if(obj.rotation !== undefined && obj.type !== 'text'){
+    html += `<div class="prop-row"><span class="prop-label"><i class="fas fa-rotate"></i>چرخش</span><input type="number" class="prop-input" data-prop="rotation" value="${Math.round(obj.rotation || 0)}" min="-360" max="360"></div>`;
+  }
+  html += `
+    <div class="prop-row"><span class="prop-label"><i class="fas fa-palette"></i>رنگ</span><input type="color" class="prop-input" data-prop="color" value="${obj.color}"></div>
+    <div class="prop-row"><span class="prop-label"><i class="fas fa-circle"></i>ضخامت</span><input type="number" class="prop-input" data-prop="width" value="${obj.width||1}"></div>
+  `;
+  objProps.innerHTML = html;
+
+  objProps.querySelectorAll('.prop-input').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const prop = inp.dataset.prop;
+      const val = inp.value;
+      if(prop === 'x' || prop === 'y' || prop === 'w' || prop === 'h'){
+        setObjectBounds(obj, prop, parseFloat(val));
+      } else if(prop === 'size'){ obj.size = parseInt(val); }
+      else if(prop === 'font'){ obj.font = val; }
+      else if(prop === 'color'){ obj.color = val; setColor(val, false); }
+      else if(prop === 'width'){ obj.width = parseInt(val); }
+      else if(prop === 'rotation'){ obj.rotation = parseFloat(val); }
+      render(); pushHistory();
+    });
+  });
+}
+
+function setObjectBounds(obj, prop, val){
+  if(obj.type === 'brush') return;
+  if(obj.type === 'text'){
+    if(prop === 'x') obj.x = val;
+    else if(prop === 'y') obj.y = val;
+    return;
+  }
+  if(obj.type === 'line'){
+    if(prop === 'x'){
+      const dx = val - Math.min(obj.x1, obj.x2);
+      obj.x1 += dx; obj.x2 += dx;
+    } else if(prop === 'y'){
+      const dy = val - Math.min(obj.y1, obj.y2);
+      obj.y1 += dy; obj.y2 += dy;
+    }
+    return;
+  }
+  if(prop === 'x') obj.x = val;
+  else if(prop === 'y') obj.y = val;
+  else if(prop === 'w') obj.w = val;
+  else if(prop === 'h') obj.h = val;
+}
+
+/* ============================================================
+   پریست‌ها
+   ============================================================ */
+const presets = {
+  original: {brightness:100,contrast:100,saturate:100,hue:0,blur:0,grayscale:0,sepia:0,invert:0},
+  vivid:    {brightness:110,contrast:120,saturate:150,hue:0,blur:0,grayscale:0,sepia:0,invert:0},
+  bw:       {brightness:105,contrast:115,saturate:0,hue:0,blur:0,grayscale:100,sepia:0,invert:0},
+  warm:     {brightness:105,contrast:105,saturate:120,hue:-15,blur:0,grayscale:0,sepia:20,invert:0},
+  cool:     {brightness:105,contrast:110,saturate:110,hue:20,blur:0,grayscale:0,sepia:0,invert:0},
+  vintage:  {brightness:100,contrast:95,saturate:80,hue:-10,blur:0,grayscale:0,sepia:50,invert:0},
+  dramatic: {brightness:95,contrast:150,saturate:120,hue:0,blur:0,grayscale:0,sepia:0,invert:0},
+  fade:     {brightness:115,contrast:85,saturate:70,hue:0,blur:0,grayscale:0,sepia:0,invert:0},
+  sepia:    {brightness:105,contrast:100,saturate:80,hue:0,blur:0,grayscale:0,sepia:100,invert:0}
+};
+document.querySelectorAll('.preset').forEach(el => {
+  el.addEventListener('click', () => {
+    if(!state.hasImage) return;
+    state.activePreset = el.dataset.preset;
+    state.filters = {...presets[state.activePreset]};
+    syncSlidersFromState();
+    document.querySelectorAll('.preset').forEach(p => p.classList.toggle('active', p === el));
+    render();
+    pushHistory();
+    showToast('فیلتر اعمال شد', 'success');
+  });
+});
+
+/* ============================================================
+   اسلایدرهای فیلتر
+   ============================================================ */
+[['brightness','brightness','v-brightness','int'],
+ ['contrast','contrast','v-contrast','int'],
+ ['saturate','saturate','v-saturate','int'],
+ ['hue','hue','v-hue','int'],
+ ['blur','blur','v-blur','float'],
+ ['grayscale','grayscale','v-grayscale','int'],
+ ['sepia','sepia','v-sepia','int'],
+ ['invert','invert','v-invert','int']].forEach(([id, key, valId, type]) => {
+  const input = $(id);
+  input.addEventListener('input', (e) => {
+    state.filters[key] = type === 'float' ? parseFloat(e.target.value) : parseInt(e.target.value);
+    $(valId).textContent = state.filters[key];
+    if(state.activePreset !== 'original' && !isFilterDefault()){
+      state.activePreset = 'custom';
+      document.querySelectorAll('.preset').forEach(p => p.classList.remove('active'));
+    }
+    render();
+  });
+  input.addEventListener('change', () => pushHistory());
+});
+
+$('quality').addEventListener('input', (e) => {
+  state.quality = parseInt(e.target.value);
+  $('v-quality').textContent = state.quality;
+});
+$('exportFormat').addEventListener('change', (e) => {
+  state.exportFormat = e.target.value;
+});
+
+/* ============================================================
+   چرخش / آینه
+   ============================================================ */
+$('rotateL').addEventListener('click', () => {
+  if(!state.hasImage) return;
+  state.rotation = (state.rotation - 90 + 360) % 360;
+  renderAll(); pushHistory();
+});
+$('rotateR').addEventListener('click', () => {
+  if(!state.hasImage) return;
+  state.rotation = (state.rotation + 90) % 360;
+  renderAll(); pushHistory();
+});
+$('flipH').addEventListener('click', () => {
+  if(!state.hasImage) return;
+  state.flipH = !state.flipH;
+  renderAll(); pushHistory();
+});
+$('flipV').addEventListener('click', () => {
+  if(!state.hasImage) return;
+  state.flipV = !state.flipV;
+  renderAll(); pushHistory();
+});
+
+/* ============================================================
+   برش
+   ============================================================ */
+const cropOverlay = $('cropOverlay');
+const cropCanvas = $('cropCanvas');
+const cropCtx = cropCanvas.getContext('2d');
+const cropBox = $('cropBox');
+let cropState = null;
+
+$('cropBtn').addEventListener('click', () => {
+  if(!state.hasImage){ showToast('ابتدا تصویر بارگذاری کنید', 'error'); return; }
+  openCrop();
+});
+
+function openCrop(){
+  cropCanvas.width = canvas.width;
+  cropCanvas.height = canvas.height;
+  cropCtx.drawImage(canvas, 0, 0);
+  const cw = canvas.width, ch = canvas.height;
+  const bw = Math.round(cw * 0.6), bh = Math.round(ch * 0.6);
+  cropState = {
+    x: Math.round((cw-bw)/2), y: Math.round((ch-bh)/2),
+    w: bw, h: bh, cw, ch,
+    dragging: null, startX: 0, startY: 0, startBox: null
+  };
+  updateCropBox();
+  cropOverlay.classList.add('active');
+}
+
+function updateCropBox(){
+  const rect = cropCanvas.getBoundingClientRect();
+  const scale = rect.width / cropState.cw;
+  cropBox.style.left = (cropState.x * scale) + 'px';
+  cropBox.style.top = (cropState.y * scale) + 'px';
+  cropBox.style.width = (cropState.w * scale) + 'px';
+  cropBox.style.height = (cropState.h * scale) + 'px';
+}
+
+cropBox.addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  if(e.target.classList.contains('crop-handle')) return;
+  cropState.dragging = 'move';
+  const rect = cropCanvas.getBoundingClientRect();
+  const scale = cropState.cw / rect.width;
+  cropState.startX = (e.clientX - rect.left) * scale;
+  cropState.startY = (e.clientY - rect.top) * scale;
+  cropState.startBox = {...cropState};
+  cropBox.setPointerCapture(e.pointerId);
+});
+cropBox.querySelectorAll('.crop-handle').forEach(h => {
+  h.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    cropState.dragging = h.dataset.handle;
+    const rect = cropCanvas.getBoundingClientRect();
+    const scale = cropState.cw / rect.width;
+    cropState.startX = (e.clientX - rect.left) * scale;
+    cropState.startY = (e.clientY - rect.top) * scale;
+    cropState.startBox = {...cropState};
+    h.setPointerCapture(e.pointerId);
+  });
+});
+window.addEventListener('pointermove', (e) => {
+  if(!cropState || !cropState.dragging) return;
+  const rect = cropCanvas.getBoundingClientRect();
+  const scale = cropState.cw / rect.width;
+  const x = (e.clientX - rect.left) * scale;
+  const y = (e.clientY - rect.top) * scale;
+  const dx = x - cropState.startX;
+  const dy = y - cropState.startY;
+  const s = cropState.startBox;
+  const min = 20;
+  if(cropState.dragging === 'move'){
+    let nx = s.x + dx, ny = s.y + dy;
+    nx = Math.max(0, Math.min(cropState.cw - s.w, nx));
+    ny = Math.max(0, Math.min(cropState.ch - s.h, ny));
+    cropState.x = nx; cropState.y = ny;
+  } else {
+    let {x:bx, y:by, w:bw, h:bh} = s;
+    if(cropState.dragging.includes('l')){ bx = s.x + dx; bw = s.w - dx; }
+    if(cropState.dragging.includes('r')){ bw = s.w + dx; }
+    if(cropState.dragging.includes('t')){ by = s.y + dy; bh = s.h - dy; }
+    if(cropState.dragging.includes('b')){ bh = s.h + dy; }
+    if(bw < min) bw = min;
+    if(bh < min) bh = min;
+    if(bx < 0){ bw += bx; bx = 0; }
+    if(by < 0){ bh += by; by = 0; }
+    if(bx + bw > cropState.cw) bw = cropState.cw - bx;
+    if(by + bh > cropState.ch) bh = cropState.ch - by;
+    cropState.x = bx; cropState.y = by; cropState.w = bw; cropState.h = bh;
+  }
+  updateCropBox();
+});
+window.addEventListener('pointerup', () => { if(cropState) cropState.dragging = null; });
+window.addEventListener('resize', () => { if(cropOverlay.classList.contains('active')) updateCropBox(); });
+
+$('cropCancel').addEventListener('click', () => { cropOverlay.classList.remove('active'); cropState = null; });
+$('cropApply').addEventListener('click', () => {
+  if(!cropState) return;
+  const tmp = document.createElement('canvas');
+  tmp.width = cropState.w; tmp.height = cropState.h;
+  const tctx = tmp.getContext('2d');
+  tctx.drawImage(canvas, cropState.x, cropState.y, cropState.w, cropState.h, 0, 0, cropState.w, cropState.h);
+  const img = new Image();
+  img.onload = () => {
+    state.original = img;
+    state.rotation = 0; state.flipH = false; state.flipV = false;
+    state.filters = {brightness:100,contrast:100,saturate:100,hue:0,blur:0,grayscale:0,sepia:0,invert:0};
+    state.objects = []; state.selectedId = null;
+    state.nextId = 1;
+    syncSlidersFromState();
+    document.querySelectorAll('.preset').forEach(p => p.classList.toggle('active', p.dataset.preset === 'original'));
+    cropOverlay.classList.remove('active'); cropState = null;
+    renderAll(); pushHistory(); updateLayersList(); updateObjProps();
+    showToast('برش اعمال شد', 'success');
+  };
+  img.src = tmp.toDataURL('image/png');
+});
+
+/* ============================================================
+   زوم
+   ============================================================ */
+function setZoom(z){
+  state.zoom = Math.max(0.1, Math.min(5, z));
+  canvasShell.style.transform = `scale(${state.zoom})`;
+  zoomLevel.textContent = Math.round(state.zoom * 100) + '%';
+}
+$('zoomIn').addEventListener('click', () => setZoom(state.zoom + 0.1));
+$('zoomOut').addEventListener('click', () => setZoom(state.zoom - 0.1));
+$('zoomReset').addEventListener('click', () => setZoom(1));
+$('zoomFit').addEventListener('click', () => {
+  if(!state.hasImage) return;
+  requestAnimationFrame(() => {
+    const r = stage.getBoundingClientRect();
+    const cw = canvas.width;
+    const ch = canvas.height;
+    const availW = r.width - 64;
+    const availH = r.height - 64;
+    const scale = Math.min(availW / cw, availH / ch, 1);
+    setZoom(scale);
+  });
+});
+
+/* ============================================================
+   دانلود
+   ============================================================ */
+function downloadImage(){
+  if(!state.hasImage){ showToast('ابتدا تصویر بارگذاری کنید', 'error'); return; }
+  setLoading(true);
+  requestAnimationFrame(() => {
+    const tmp = document.createElement('canvas');
+    tmp.width = canvas.width; tmp.height = canvas.height;
+    const tctx = tmp.getContext('2d');
+    tctx.drawImage(canvas, 0, 0);
+    const link = document.createElement('a');
+    const name = state.fileName ? state.fileName.replace(/\.[^.]+$/, '') : 'image';
+    const fmt = state.exportFormat;
+    const mime = fmt === 'jpeg' ? 'image/jpeg' : fmt === 'webp' ? 'image/webp' : 'image/png';
+    const ext = fmt === 'jpeg' ? 'jpg' : fmt;
+    const quality = fmt === 'png' ? undefined : state.quality/100;
+    link.download = `pixelstudio-${name}-${Date.now()}.${ext}`;
+    link.href = tmp.toDataURL(mime, quality);
+    link.click();
+    setLoading(false);
+    showToast('دانلود شد', 'success');
+  });
+}
+$('downloadBtn').addEventListener('click', downloadImage);
+$('downloadBtn2').addEventListener('click', downloadImage);
+
+/* ============================================================
+   بارگذاری
+   ============================================================ */
+emptyCard.addEventListener('click', () => fileInput.click());
+emptyCard.addEventListener('keydown', (e) => {
+  if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fileInput.click(); }
+});
+$('uploadBtn').addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', (e) => {
+  if(e.target.files.length > 0) loadImageFile(e.target.files[0]);
+});
+
+function loadImageFile(file){
+  if(!file.type.startsWith('image/')){ showToast('فایل تصویری معتبر نیست', 'error'); return; }
+  setLoading(true);
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      state.original = img;
+      state.fileName = file.name;
+      state.hasImage = true;
+      state.objects = [];
+      state.selectedId = null;
+      state.rotation = 0;
+      state.flipH = false; state.flipV = false;
+      state.filters = {brightness:100,contrast:100,saturate:100,hue:0,blur:0,grayscale:0,sepia:0,invert:0};
+      state.nextId = 1;
+      state.activePreset = 'original';
+      syncSlidersFromState();
+      document.querySelectorAll('.preset').forEach(p => p.classList.toggle('active', p.dataset.preset === 'original'));
+      renderAll();
+      state.history = []; state.historyIndex = -1;
+      pushHistory();
+      setLoading(false);
+      updateLayersList(); updateObjProps();
+      fileNameEl.textContent = file.name;
+      showToast('تصویر بارگذاری شد', 'success');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => { $('zoomFit').click(); });
+      });
+    };
+    img.onerror = () => { setLoading(false); showToast('خطا در بارگذاری', 'error'); };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.addEventListener('paste', (e) => {
+  for(const item of e.clipboardData.items){
+    if(item.type.startsWith('image/')){
+      const file = item.getAsFile();
+      if(file) loadImageFile(file);
+      break;
+    }
+  }
+});
+
+const appEl = $('app');
+appEl.addEventListener('dragover', (e) => { e.preventDefault(); });
+appEl.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if(e.dataTransfer.files.length > 0) loadImageFile(e.dataTransfer.files[0]);
+});
+
+/* ============================================================
+   بازنشانی
+   ============================================================ */
+$('clearBtn').addEventListener('click', () => {
+  state.original = null;
+  state.hasImage = false;
+  state.objects = [];
+  state.selectedId = null;
+  state.fileName = '';
+  state.rotation = 0; state.flipH = false; state.flipV = false;
+  state.filters = {brightness:100,contrast:100,saturate:100,hue:0,blur:0,grayscale:0,sepia:0,invert:0};
+  state.tool = 'select';
+  fileNameEl.textContent = 'بدون عنوان';
+  updateEmptyState();
+  updateLayersList(); updateObjProps();
+  syncSlidersFromState();
+  canvas.width = 900; canvas.height = 600;
+  ctx.fillStyle = '#0e1018';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  state.history = []; state.historyIndex = -1;
+  updateHistoryButtons();
+  closeTextPanel();
+  document.querySelectorAll('.preset').forEach(p => p.classList.toggle('active', p.dataset.preset === 'original'));
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.tool-btn[data-tool="select"]').classList.add('active');
+  updateCursor();
+  updateDimensionDisplay();
+  showToast('پاک شد', 'info');
+});
+
+/* ============================================================
+   موبایل — منوی کشویی
+   ============================================================ */
+$('mobileMenuBtn').addEventListener('click', () => {
+  rightbar.classList.toggle('open');
+  rightbarBackdrop.classList.toggle('show');
+});
+rightbarBackdrop.addEventListener('click', () => {
+  rightbar.classList.remove('open');
+  rightbarBackdrop.classList.remove('show');
+});
+
+/* ============================================================
+   کلیدهای میانبر
+   ============================================================ */
+document.addEventListener('keydown', (e) => {
+  const tag = e.target.tagName;
+  const inInput = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+  if(e.ctrlKey || e.metaKey){
+    if(e.key.toLowerCase() === 'z' && !e.shiftKey){ e.preventDefault(); undo(); return; }
+    if(e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z')){ e.preventDefault(); redo(); return; }
+    if(e.key.toLowerCase() === 'o'){ e.preventDefault(); fileInput.click(); return; }
+    if(e.key.toLowerCase() === 's'){ e.preventDefault(); downloadImage(); return; }
+    return;
+  }
+  if(inInput) return;
+
+  if(e.key === 'Delete' && state.selectedId){ e.preventDefault(); $('layerDel').click(); return; }
+  if(e.key === 'Escape'){
+    state.selectedId = null;
+    closeTextPanel();
+    render(); updateLayersList(); updateObjProps();
+    return;
+  }
+  if(!e.ctrlKey && !e.metaKey && !e.altKey){
+    const map = {'v':'select','b':'brush','e':'eraser','r':'shape','t':'text','l':'line'};
+    const k = e.key.toLowerCase();
+    if(map[k]){
+      const el = document.querySelector(`.tool-btn[data-tool="${map[k]}"]`);
+      if(el) el.click();
+    }
+  }
+});
+
+/* ============================================================
+   راه‌اندازی
+   ============================================================ */
+(function init(){
+  canvas.width = 900; canvas.height = 600;
+  ctx.fillStyle = '#0e1018';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  syncSlidersFromState();
+  updateHistoryButtons();
+  updateEmptyState();
+  updateLayersList();
+  updateObjProps();
+  updateCursor();
+  updateDimensionDisplay();
+})();
+
+})();
+</script>
+</body>
+</html>
